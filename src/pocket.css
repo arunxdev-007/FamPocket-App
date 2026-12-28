@@ -1,0 +1,54 @@
+﻿.surface-hero:not(.spending-pocket) {background:#362882;border:0;border-radius:24px}
+header .overline {letter-spacing:0;text-transform:none;font-size:13px}
+header h1 {font-weight:800;letter-spacing:-.04em}
+[role=tablist] button[aria-selected=true] {font-weight:700}
+.pocket-dock {backdrop-filter:blur(16px)}
+.surface-card { border-radius: 22px; box-shadow: 0 3px 14px -8px #29235c1a; }
+.spending-pocket { background:linear-gradient(115deg,#4831ae,#6851d2 75%,#755edc); border:0; border-radius:26px; padding:22px; isolation:isolate; --primary:44 100% 83%; }
+.spending-pocket .pocket-art { position:absolute; width:clamp(86px,32%,125px); right:3%; top:5px; }
+.spending-pocket .amount-xl { max-width:67%; overflow-wrap:anywhere; line-height:1.18; letter-spacing:-.05em; }
+.spending-pocket .amount-xl:has(.money-change) { font-weight:800; }
+.spending-pocket svg:not(.pocket-art) path[stroke^="url"] { animation:trace .45s ease-out; }
+@keyframes trace { from {opacity:.1;transform:translateY(6px)} }
+.receipt { animation:unfold .55s cubic-bezier(.19,1,.3,1); }
+@keyframes unfold {from {transform:translateY(22px) rotate(9deg)}}
+.auth-brand {display:flex;align-items:center;justify-content:center;gap:9px;font:800 23px var(--font-heading);letter-spacing:-1px;margin-bottom:26px}
+.auth-brand svg {width:63px}
+.auth-panel {animation:screen-in .26s ease-out}
+@keyframes screen-in {from {opacity:.4;transform:translateY(9px)}}
+.money-change,.month-change {animation:amount-reveal .22s ease-out}
+@keyframes amount-reveal {from {opacity:.3}}
+.home-controls>div:first-child {justify-content:space-between;}
+.home-controls>div:first-child button {background:transparent;border:none;box-shadow:none;height:40px;font-size:15px;}
+.home-controls [role=tablist] {background:hsl(var(--muted));border:0}
+.home-controls [role=tab] {font-size:13px;min-height:36px}
+.home-stack header .overline {font-size:13px;text-transform:none;letter-spacing:0;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.home-stack header h1 {font-weight:800;letter-spacing:-.045em}
+.balance-tile {gap:10px;padding:15px}
+.balance-tile>div:first-child {background:hsl(var(--muted));border-radius:14px}
+.balance-tile .amount-lg {line-height:1.22;font-size:clamp(16px,4vw,20px)}
+.route-loader {margin-top:18px;height:3px;background:hsl(var(--primary));transform-origin:left;animation:route-load .8s ease-out both}
+@keyframes route-load {from {transform:scaleX(0)} to {transform:scaleX(.9)}}
+@media(max-width:767px){
+  .pocket-dock {display:flex;align-items:center;gap:2px;position:fixed;z-index:40;left:0;bottom:0;right:0;background:hsl(var(--card)/.99);box-shadow:0 -6px 28px #1510330a;border-top:1px solid hsl(var(--border));padding:9px 10px calc(9px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+  .pocket-dock a {display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;isolation:isolate;font-size:clamp(10px,2.7vw,12px);font-weight:600;color:hsl(var(--muted-foreground));height:54px;transition:color .16s}
+  .pocket-dock .current {color:hsl(var(--primary))}
+  .dock-selection {inset:0;position:absolute;background:hsl(var(--primary)/.13);border-radius:17px;z-index:-1}
+  .pocket-dock a svg {transition:transform .24s cubic-bezier(.22,.9,.26,1.2)}
+  .pocket-dock .current svg {transform:translateY(-1px) scale(1.06)}
+  .pocket-dock button {margin-left:3px;border:none;border-radius:17px;width:clamp(44px,12vw,54px);height:48px}
+  main.safe-top {padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+ .balance-tile {padding:11px;gap:6px}
+ .balance-tile>div:first-child {width:26px;height:30px}
+ .spending-pocket {padding:17px}
+ .pocket-dock {padding-inline:4px;gap:0}
+ .home-stack header button[aria-label] {min-width:39px}
+}
+@media(prefers-reduced-motion:no-preference){
+  button:not(:disabled):active,.pocket-dock a:active {scale:.96}
+  button,.pocket-dock a {transition-property:color,background-color,border-color,scale,opacity,box-shadow,transform;transition-duration:150ms}
+  body,.surface-card,.pocket-dock,main,aside,.bg-background {transition:background-color .22s ease,border-color .22s ease,color .18s ease}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -1,0 +1,477 @@
+@import '@fontsource-variable/manrope/index.css';
+@import '@fontsource-variable/dm-sans/index.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ================================================================== */
+/* FamPocket design system — premium fintech surface & type scale.    */
+/* Dark is the primary experience; light is a true counterpart, not   */
+/* an afterthought. Every component reads these tokens.               */
+/* ================================================================== */
+@layer base {
+  :root {
+    /* Light — warm paper, ink text, amber accent */
+    --background: 240 38% 97%;
+    --foreground: 220 16% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 16% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 16% 8%;
+    --primary: 252 58% 53%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 25% 94%;
+    --secondary-foreground: 220 14% 14%;
+    --muted: 240 25% 94%;
+    --muted-foreground: 220 8% 44%;
+    --accent: 253 85% 95%;
+    --accent-foreground: 251 63% 36%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 55% 36%;
+    --warning: 33 92% 45%;
+    --border: 240 21% 90%;
+    --input: 240 21% 90%;
+    --ring: 252 58% 53%;
+    --chart-1: 252 58% 53%;
+    --chart-2: 173 58% 40%;
+    --chart-3: 262 60% 58%;
+    --chart-4: 210 70% 55%;
+    --chart-5: 335 65% 60%;
+    --radius: 1rem;
+    --font-heading: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Manrope Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-background: 40 24% 97%;
+    --sidebar-foreground: 220 16% 10%;
+    --sidebar-primary: 252 58% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 40 16% 94%;
+    --sidebar-accent-foreground: 220 14% 12%;
+    --sidebar-border: 240 21% 90%;
+    --sidebar-ring: 252 58% 53%;
+  }
+
+  .dark {
+    /* Charcoal canvas (#08090A) → surfaces #111214 / #17181B */
+    --background: 235 29% 9%;
+    --foreground: 220 10% 96%;
+    --card: 236 25% 14%;
+    --card-foreground: 220 10% 97%;
+    --popover: 236 22% 17%;
+    --popover-foreground: 220 10% 97%;
+    --primary: 253 100% 83%;
+    --primary-foreground: 251 54% 15%;
+    --secondary: 236 22% 17%;
+    --secondary-foreground: 220 10% 96%;
+    --muted: 238 21% 18%;
+    --muted-foreground: 236 17% 72%;
+    --accent: 250 35% 22%;
+    --accent-foreground: 252 100% 86%;
+    --destructive: 0 68% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 52% 48%;
+    --warning: 36 92% 58%;
+    --border: 236 18% 21%;
+    --input: 236 18% 28%;
+    --ring: 253 100% 83%;
+    --chart-1: 253 100% 83%;
+    --chart-2: 168 62% 48%;
+    --chart-3: 262 78% 70%;
+    --chart-4: 208 85% 62%;
+    --chart-5: 335 78% 66%;
+    --sidebar-background: 220 8% 6%;
+    --sidebar-foreground: 220 10% 92%;
+    --sidebar-primary: 253 100% 83%;
+    --sidebar-primary-foreground: 24 42% 7%;
+    --sidebar-accent: 225 8% 11%;
+    --sidebar-accent-foreground: 220 10% 96%;
+    --sidebar-border: 220 7% 14%;
+    --sidebar-ring: 253 100% 83%;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  main,
+  [class*="scroll-area"],
+  .scroll-container {
+    overscroll-behavior: none;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Chrome/mobile rendering quality for the dark canvas */
+  ::selection {
+    background: hsl(var(--primary) / 0.28);
+  }
+
+  /* Disable text selection on layout chrome; message text stays selectable. */
+  header,
+  nav,
+  aside,
+  button,
+  [role="button"],
+  svg,
+  img,
+  label {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+
+  /* Quiet scrollbars — a premium app never shows chrome around content. */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.22);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  .safe-top {
+    padding-top: max(var(--safe-area-inset-top, env(safe-area-inset-top)), 1.25rem);
+  }
+  @media (min-width: 768px) {
+    .safe-top {
+      padding-top: 2rem;
+    }
+  }
+
+  /* ---------- Surfaces ---------- */
+  .surface-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 18px;
+  }
+  .surface-hero {
+    background: #182427;
+    border: 1px solid #304244;
+    color: white;
+    border-radius: 20px;
+  }
+
+
+  .hairline {
+    border-top: 1px solid hsl(var(--border) / 0.7);
+  }
+
+  /* ---------- Type ---------- */
+  .amount-xl {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .amount-lg {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+  .overline {
+    text-decoration: none;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* ---------- Motion primitives ---------- */
+  .motion-card {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  @media (hover: hover) {
+    .motion-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 24px 50px -34px hsl(0 0% 0% / 1);
+    }
+  }
+  .motion-card:active {
+    transform: scale(0.99);
+  }
+
+  .press {
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  /* Shimmer sweep for skeleton loaders. */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(var(--foreground) / 0.06),
+      transparent
+    );
+    animation: fampocket-shimmer 1.4s infinite;
+  }
+  @keyframes fampocket-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Add Expense FAB — curved (arcing) travel. Only transform + opacity:
+     no layout, no reflow, stays on the compositor. */
+  .fab-arc {
+    animation: fab-arc-in 460ms cubic-bezier(0.22, 1.12, 0.32, 1) both;
+  }
+  .fab-arc-out {
+    animation: fab-arc-out 380ms cubic-bezier(0.5, 0.02, 0.3, 0.94) both;
+    pointer-events: none;
+  }
+
+  @keyframes fab-arc-in {
+    0% {
+      opacity: 0;
+      transform: translate3d(-22px, -62px, 0) rotate(-14deg) scale(0.72);
+    }
+    55% {
+      opacity: 1;
+      transform: translate3d(-11px, -25px, 0) rotate(-9deg) scale(1.08);
+    }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+  }
+
+  @keyframes fab-arc-out {
+    0% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+    45% {
+      opacity: 1;
+      transform: translate3d(-11px, -25px, 0) rotate(-9deg) scale(1.08);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(-22px, -62px, 0) rotate(-14deg) scale(0.72);
+    }
+  }
+
+  /* Slow ambient drift used behind the hero card only. */
+  @keyframes glow-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+    50% { transform: translate3d(6%, -4%, 0) scale(1.08); opacity: 0.8; }
+  }
+  .glow-drift {
+    animation: glow-drift 9s ease-in-out infinite;
+  }
+}
+
+/* Respect reduced-motion: disable decorative animation, keep state transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ================================================================== */
+/* Color themes. Each theme only re-voices the accent + charts so the  */
+/* surface hierarchy stays identical across every palette.            */
+/* ================================================================== */
+@layer base {
+  /* Ocean — calm blue / teal */
+  [data-theme="ocean"]:not(.dark) {
+    --primary: 199 84% 42%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 202 80% 94%;
+    --accent-foreground: 202 72% 28%;
+    --ring: 199 84% 42%;
+    --chart-1: 199 84% 48%;
+    --chart-2: 173 58% 40%;
+    --chart-3: 220 68% 56%;
+    --chart-4: 262 60% 58%;
+    --chart-5: 43 74% 52%;
+  }
+  [data-theme="ocean"].dark {
+    --primary: 197 92% 60%;
+    --primary-foreground: 200 42% 7%;
+    --accent: 200 42% 14%;
+    --accent-foreground: 197 92% 74%;
+    --ring: 197 92% 60%;
+    --chart-1: 197 92% 60%;
+    --chart-2: 168 62% 48%;
+    --chart-3: 220 78% 68%;
+    --chart-4: 262 78% 70%;
+    --chart-5: 43 80% 62%;
+  }
+
+  /* Forest — green / natural */
+  [data-theme="forest"]:not(.dark) {
+    --primary: 150 58% 30%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 148 46% 92%;
+    --accent-foreground: 150 55% 24%;
+    --ring: 150 58% 30%;
+    --chart-1: 150 58% 38%;
+    --chart-2: 100 50% 36%;
+    --chart-3: 40 72% 48%;
+    --chart-4: 180 50% 38%;
+    --chart-5: 20 70% 54%;
+  }
+  [data-theme="forest"].dark {
+    --primary: 150 62% 52%;
+    --primary-foreground: 150 45% 7%;
+    --accent: 150 30% 13%;
+    --accent-foreground: 150 62% 76%;
+    --ring: 150 62% 52%;
+    --chart-1: 150 62% 52%;
+    --chart-2: 100 52% 50%;
+    --chart-3: 40 80% 60%;
+    --chart-4: 178 52% 50%;
+    --chart-5: 20 76% 62%;
+  }
+
+  /* Purple — modern violet */
+  [data-theme="purple"]:not(.dark) {
+    --primary: 262 62% 50%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 266 60% 95%;
+    --accent-foreground: 264 62% 34%;
+    --ring: 262 62% 50%;
+    --chart-1: 262 62% 55%;
+    --chart-2: 290 55% 56%;
+    --chart-3: 230 60% 58%;
+    --chart-4: 200 62% 50%;
+    --chart-5: 330 62% 58%;
+  }
+  [data-theme="purple"].dark {
+    --primary: 265 82% 72%;
+    --primary-foreground: 265 45% 8%;
+    --accent: 265 34% 16%;
+    --accent-foreground: 267 82% 84%;
+    --ring: 265 82% 72%;
+    --chart-1: 265 82% 72%;
+    --chart-2: 292 62% 68%;
+    --chart-3: 230 78% 72%;
+    --chart-4: 200 78% 66%;
+    --chart-5: 330 72% 70%;
+  }
+
+  /* Sunset — warm orange / red */
+  [data-theme="sunset"]:not(.dark) {
+    --primary: 16 86% 48%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 18 84% 94%;
+    --accent-foreground: 18 74% 30%;
+    --ring: 16 86% 48%;
+    --chart-1: 16 86% 52%;
+    --chart-2: 30 82% 52%;
+    --chart-3: 0 70% 54%;
+    --chart-4: 45 84% 54%;
+    --chart-5: 340 66% 58%;
+  }
+  [data-theme="sunset"].dark {
+    --primary: 18 96% 60%;
+    --primary-foreground: 18 45% 7%;
+    --accent: 18 36% 14%;
+    --accent-foreground: 20 90% 76%;
+    --ring: 18 96% 60%;
+    --chart-1: 18 96% 60%;
+    --chart-2: 32 90% 62%;
+    --chart-3: 0 78% 62%;
+    --chart-4: 45 90% 64%;
+    --chart-5: 340 76% 64%;
+  }
+
+  /* Midnight — cool premium blue */
+  [data-theme="midnight"]:not(.dark) {
+    --primary: 230 64% 52%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 230 60% 95%;
+    --accent-foreground: 230 60% 36%;
+    --ring: 230 64% 52%;
+    --chart-1: 230 64% 56%;
+    --chart-2: 260 58% 58%;
+    --chart-3: 200 70% 50%;
+    --chart-4: 280 55% 58%;
+    --chart-5: 190 62% 46%;
+  }
+  [data-theme="midnight"].dark {
+    --primary: 230 88% 74%;
+    --primary-foreground: 230 45% 8%;
+    --accent: 230 36% 16%;
+    --accent-foreground: 230 88% 86%;
+    --ring: 230 88% 74%;
+    --chart-1: 230 88% 74%;
+    --chart-2: 260 72% 72%;
+    --chart-3: 200 82% 66%;
+    --chart-4: 280 62% 74%;
+    --chart-5: 190 70% 62%;
+  }
+}
+@media (max-width: 640px) {
+  button[aria-label]:not([role=switch]), nav a { min-height: 44px; min-width: 44px; }
+  input:not([type=checkbox]), textarea, select { font-size: 16px; }
+  [role=dialog].fixed, [role=alertdialog].fixed {
+    top: auto;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow-y: auto;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+.tnum { font-variant-numeric: tabular-nums; }
