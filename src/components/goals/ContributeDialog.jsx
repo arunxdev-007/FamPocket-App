@@ -7,11 +7,12 @@ import { Label } from '@/components/ui/label';
 export default function ContributeDialog({ goal, symbol, open, onOpenChange, onContribute }) {
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [sending,setSending]=useState(false)
 
-  function submit() {
+  async function submit() {
     const amt = parseFloat(amount);
-    if (!amt || amt <= 0) return;
-    onContribute(amt, note.trim());
+    if (sending || !amt || amt <= 0 || !Number.isFinite(amt)) return; setSending(true);
+    const ok=await onContribute(amt, note.trim()); setSending(false);if(!ok)return;
     setAmount('');
     setNote('');
   }
@@ -38,7 +39,7 @@ export default function ContributeDialog({ goal, symbol, open, onOpenChange, onC
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={!amount}>Add contribution</Button>
+          <Button onClick={submit} disabled={!amount||sending||!/^\d+(?:\.\d{1,2})?$/.test(amount)||Number(amount)<=0}>Add contribution</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

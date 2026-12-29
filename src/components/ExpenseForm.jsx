@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -63,6 +63,8 @@ const PAYMENT_METHODS = [
  */
 export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const lock=useRef(false);
   const refresh = useRefreshFamily();
   const queryClient = useQueryClient();
   const { data: categories = [], isLoading: catsLoading, refetch: refetchCategories } = useCategories(familyGroupId);
@@ -131,6 +133,7 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if(lock.current||saving)return;
     setError('');
     const amt = parseFloat(amount);
     if (!/^\d+(?:\.\d{1,2})?$/.test(String(amount)) || !amt || amt <= 0 || amt > 1e12) {
@@ -146,6 +149,8 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
       setError('Select payment option');
       return;
     }
+    if (lock.current) return;
+    lock.current=true;
     setSaving(true);
     try {
       const payload = {
@@ -186,7 +191,7 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
           if (beforePct < 100 && afterPct >= 100) {
             toast({
               title: `${selectedCat.name} budget reached`,
-              description: `${formatCurrency(after, symbol)} of ${formatCurrency(limit, symbol)} this month — ${formatCurrency(after - limit, symbol)} over.`,
+              description: `${formatCurrency(after, symbol)} of ${formatCurrency(limit, symbol)} this month${after>limit?' · '+formatCurrency(after-limit,symbol)+' over':''}.`,
               variant: 'destructive',
             });
           } else if (beforePct < 80 && afterPct >= 80) {
@@ -200,17 +205,22 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
         // A budget warning must never interfere with saving the expense.
       }
       refresh();
+      window.dispatchEvent(new CustomEvent('liquid-saved',{detail:existing?'Expense updated':'Expense saved'}))
       if (onDone) onDone();
+      else if(location.state?.returnTab)navigate(-1);
       else navigate('/');
     } catch (err) {
       setError(err?.message || 'Could not save expense');
     } finally {
+      lock.current=false;
       setSaving(false);
     }
   }
 
   async function handleDelete() {
     if (!confirm('Delete this expense? The balance will be restored.')) return;
+    if (lock.current) return;
+    lock.current=true;
     setSaving(true);
     try {
       await deleteLocalExpense(familyGroupId, existing.id);
@@ -221,12 +231,13 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
     } catch (err) {
       setError(err?.message || 'Could not delete expense');
     } finally {
+      lock.current=false;
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} aria-busy={saving} className="entry-form space-y-4">
       {/* Amount — the centerpiece of the screen */}
       <div className="surface-hero relative overflow-hidden rounded-[24px] px-5 pb-5 pt-4">
         <div
@@ -269,7 +280,7 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
         </div>
 
         {catsLoading || ensuring ? (
-          <div className="grid grid-cols-4 gap-2">
+          <div className="category-grid grid grid-cols-4 gap-2">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="flex flex-col items-center gap-2 rounded-2xl border border-border/60 p-2.5">
                 <div className="h-9 w-9 rounded-[11px] bg-muted animate-pulse" />
@@ -290,13 +301,14 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
             {ensureError && <p className="mt-2 text-[11px] text-destructive">{ensureError}</p>}
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-2">
+          <div className="category-grid grid grid-cols-4 gap-2">
             {categories.map((cat) => {
               const Icon = getCategoryIcon(cat.icon);
               const active = categoryId === cat.id;
               return (
                 <button
                   key={cat.id}
+                  data-category={cat.icon || "Other"}
                   type="button"
                   onClick={() => setCategoryId(cat.id)}
                   aria-pressed={active}
@@ -313,10 +325,10 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
                       transform: active ? 'scale(1.06)' : 'scale(1)',
                     }}
                   >
-                    <Icon className="h-[17px] w-[17px]" style={{ color: cat.color }} strokeWidth={2.3} />
+                    <Icon className="h-[17px] w-[17px]" style={{ color: cat.color, '--icon-ink':cat.color }} strokeWidth={2.3} />
                   </div>
                   <span className={`line-clamp-2 text-center text-[10.5px] font-medium leading-tight ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {cat.name}
+                    {cat.name.replaceAll('/','/\u200B')}
                   </span>
                 </button>
               );
@@ -399,7 +411,7 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
       </div>
 
       {error && (
-        <p className="rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-[12px] font-medium text-destructive">
+        <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-[12px] font-medium text-destructive">
           {error}
         </p>
       )}

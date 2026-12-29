@@ -58,7 +58,7 @@ export default function ActionConfirmation({ action, categories, symbol, onConfi
   const valid = isDelete || (preview.amount > 0 && (resolvedCat || categoryName) && (isEdit ? true : paymentMethod));
 
   return (
-    <div className="mt-2 rounded-2xl border border-primary/30 bg-accent/40 overflow-hidden">
+    <div role="group" aria-label="Review proposed change" aria-busy={executing} className="astra-draft mt-2 rounded-2xl border border-primary/30 bg-accent/40 overflow-hidden">
       <div className="flex items-center gap-2 px-3.5 py-2 bg-primary/10">
         {isDelete ? <X className="w-4 h-4 text-destructive" /> : isEdit ? <Pencil className="w-4 h-4 text-primary" /> : <Check className="w-4 h-4 text-primary" />}
         <span className="text-xs font-semibold">
@@ -91,7 +91,7 @@ export default function ActionConfirmation({ action, categories, symbol, onConfi
 
         {editing && !isDelete && (
           <div className="space-y-2.5 mb-3">
-            <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="h-10" />
+            <Input aria-label="Amount" type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" className="h-10" />
             <SheetSelect
               value={resolvedCat?.id || ''}
               onChange={(id) => {
@@ -109,8 +109,8 @@ export default function ActionConfirmation({ action, categories, symbol, onConfi
               placeholder="Payment method"
               label="Payment method"
             />
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-10" />
-            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className="h-10" />
+            <Input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-10" />
+            <Input aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className="h-10" />
           </div>
         )}
 

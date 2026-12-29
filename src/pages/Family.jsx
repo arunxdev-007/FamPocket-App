@@ -1,3 +1,5 @@
+import { Activity } from '../Liquid'
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { familyInviteLink } from '@/lib/inviteLink';
 import { getPendingQueue } from '@/repositories/localRepository';
 import { useState } from 'react';
@@ -20,7 +22,8 @@ export default function Family() {
   const { data: members = [] } = useFamilyMembers(user?.family_group_id);
   const { data: expenses = [] } = useExpenses(user?.family_group_id);
   const refresh = useRefreshFamily();
-  const [copied, setCopied] = useState(false);
+  const { copy, state } = useCopyFeedback(group?.invite_code);
+  const copied = state === 'done';
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviting, setInviting] = useState(false);
   const [inviteMsg, setInviteMsg] = useState('');
@@ -50,12 +53,6 @@ export default function Family() {
       await refresh();
     } catch (error) { alert(error.message); }
   }
-  function copyCode() {
-    navigator.clipboard?.writeText(group?.invite_code || '');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
   async function handleInvite() {
     setInviteMsg('');
     if (!inviteEmail.trim()) return;
@@ -117,25 +114,26 @@ export default function Family() {
 
       {/* Invite */}
       {isAdmin && <div className="surface-card rounded-[22px] p-4">
-        <SectionHeader title="Invite to family" subtitle="Share a code or create a private link" />
+        <SectionHeader title="Invite to family" subtitle={'Share a code or create a private link'} />
 
         <div className="mt-3 flex items-stretch gap-2">
           <div className="flex min-w-0 flex-1 items-center justify-center rounded-xl border border-border/70 bg-muted/40 px-3 py-3">
-            <span className="truncate font-mono text-[19px] font-bold tracking-[0.18em] text-foreground">
+            <span className="select-all truncate font-mono text-[19px] font-bold tracking-[0.18em] text-foreground">
               {group?.invite_code}
             </span>
           </div>
           <button
             type="button"
-            onClick={copyCode}
+            onClick={() => copy(group?.invite_code)}
+            disabled={!group?.invite_code || state === 'busy'}
             aria-label="Copy invite code"
             className="press flex w-12 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card transition-colors hover:bg-muted"
           >
-            {copied ? <Check className="h-5 w-5 text-emerald-400" /> : <Copy className="h-5 w-5 text-muted-foreground" />}
+            {copied ? <Check className="astra-check h-5 w-5 text-emerald-400" /> : <Copy className="h-5 w-5 text-muted-foreground" />}
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          {copied ? 'Copied to clipboard' : 'Anyone with this code can join your family.'}
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
+          {state === 'failed' ? 'Could not copy. Select the code above to copy manually.' : state === 'busy' ? 'Copying…' : copied ? 'Copied to clipboard' : 'Anyone with this code can join your family.'}
         </p>
 
         {isAdmin && (
@@ -161,11 +159,11 @@ export default function Family() {
       </div>}
 
       {/* Pending invitations */}
-      <InvitationManager
+      {<InvitationManager
         familyGroupId={user?.family_group_id}
         isAdmin={isAdmin}
         onInvite={() => setInviteOpen(true)}
-      />
+      />}
 
       {/* Members */}
       <div className="space-y-2.5">
@@ -211,6 +209,7 @@ export default function Family() {
 
       {group?.created_by_id && group.created_by_id !== user?.id && <Button variant="outline" onClick={leave}>Leave family</Button>}
       {isAdmin && <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} familyName={group?.name} />}
+      <Activity expenses={expenses} members={members} symbol={symbol}/>
     </div>
   );
 }

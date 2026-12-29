@@ -1,4 +1,5 @@
 import AppUpdate from '@/components/AppUpdate';
+import {Liquid} from './Liquid'
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -47,7 +48,7 @@ const AuthenticatedApp = () => {
   }
 
   return (
-    <AppThemeProvider>
+    <AppThemeProvider><Liquid>
       <RevocationGuard />
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -71,7 +72,7 @@ const AuthenticatedApp = () => {
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
-    </AppThemeProvider>
+    </Liquid></AppThemeProvider>
   );
 };
 
@@ -87,17 +88,20 @@ function App() {
     });
     const resume = CapacitorApp.addListener('resume', () => window.dispatchEvent(new Event('fp:resume')));
     const tap = event => {
-      if (event.target.closest('nav a,button[type=submit]')) Haptics.selectionChanged().catch(() => {});
+      if(document.documentElement.dataset.quiet==='true')return;
+      if (event.target.closest('nav a,button[type=submit],button[data-category],.astra-ring .recharts-sector')) Haptics.selectionChanged().catch(() => {});
     };
     const update = () => {
       const dark = document.documentElement.classList.contains('dark');
       SystemBars.setStyle({ bar: SystemBarType.NavigationBar, style: SystemBarsStyle.Dark }).catch(() => {});
-      StatusBar.setBackgroundColor({ color: dark ? '#10111d' : '#f6f6fb' }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: document.querySelector('meta[name=theme-color]')?.content || (dark ? '#111111' : '#FFFFFF') }).catch(() => {});
       StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
     };
     StatusBar.setOverlaysWebView({ overlay: false }).then(update).catch(() => {});
     const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    const themeMeta = document.querySelector('meta[name=theme-color]');
+    if (themeMeta) observer.observe(themeMeta, {attributes: true, attributeFilter: ['content']});
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class','data-palette'] });
     update();
     document.addEventListener('click', tap);
     return () => {

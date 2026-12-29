@@ -19,7 +19,7 @@ function fmtAmount(n) {
 // saved values are always the form's current state — never the AI's guess.
 // Lifecycle: pending (editing) → saving → done | error | cancelled.
 export default function ExpenseDraftCard({
-  value, categories, symbol, state, errorNote,
+  value, categories, symbol, state, errorNote, revision,
   onChange, onSave, onCancel,
 }) {
   const v = value || {};
@@ -51,7 +51,7 @@ export default function ExpenseDraftCard({
   // Saved — read-only transaction card.
   if (isDone) {
     return (
-      <div className="mt-2 rounded-2xl border border-primary/30 bg-accent/40 overflow-hidden">
+      <div role="status" className="astra-outcome mt-2 rounded-2xl border border-primary/30 bg-accent/40 overflow-hidden">
         <div className="flex items-center gap-2 px-3.5 py-2 bg-primary/10">
           <Check className="w-4 h-4 text-primary" />
           <span className="text-xs font-semibold">Expense added successfully</span>
@@ -75,22 +75,22 @@ export default function ExpenseDraftCard({
   // Cancelled — small note, no form.
   if (isCancelled) {
     return (
-      <div className="mt-2 rounded-2xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground flex items-center gap-2">
+      <div role="status" className="astra-outcome mt-2 rounded-2xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground flex items-center gap-2">
         <X className="w-4 h-4" /> Draft cancelled.
       </div>
     );
   }
 
-  const fieldErr = (invalid, msg) => (show && invalid ? <p className="text-[11px] text-destructive mt-1">{msg}</p> : null);
+  const fieldErr = (invalid, msg) => (show && invalid ? <p role="alert" className="astra-issue text-[11px] text-destructive mt-1">{msg}</p> : null);
   const errBorder = (invalid) => (show && invalid ? 'border-destructive focus-visible:ring-destructive' : '');
 
   // Editable draft form.
   return (
-    <div className="mt-2 rounded-2xl border border-primary/30 bg-card overflow-hidden">
+    <div aria-busy={isSaving} role="group" aria-label="Review expense" className="astra-draft mt-2 rounded-2xl border border-primary/30 bg-card overflow-hidden">
       <div className="flex items-center gap-2 px-3.5 py-2 bg-primary/10">
-        <Tag className="w-4 h-4 text-primary" />
+        <Tag key={revision || 0} className="astra-tag w-4 h-4 text-primary" />
         <span className="text-xs font-semibold">New expense</span>
-        <span className="text-[11px] text-muted-foreground ml-auto">Edit before saving</span>
+        <span role="status" className="text-[11px] text-muted-foreground ml-auto">{revision ? 'Draft updated' : 'Edit before saving'}</span>
       </div>
       <div className="p-3.5 space-y-2.5">
         <div>
@@ -98,7 +98,7 @@ export default function ExpenseDraftCard({
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">{symbol}</span>
             <Input
-              type="number"
+              aria-label="Expense amount" aria-invalid={show && amountInvalid} type="number"
               inputMode="decimal"
               value={amountStr}
               onChange={(e) => set({ amount: e.target.value })}
@@ -131,7 +131,7 @@ export default function ExpenseDraftCard({
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <Label className="text-[11px] text-muted-foreground mb-1 block">Date</Label>
-            <Input type="date" value={v.date || ''} onChange={(e) => set({ date: e.target.value })} className={`h-10 ${errBorder(dateInvalid)}`} disabled={isSaving} />
+            <Input aria-label="Expense date" aria-invalid={show && dateInvalid} type="date" value={v.date || ''} onChange={(e) => set({ date: e.target.value })} className={`h-10 ${errBorder(dateInvalid)}`} disabled={isSaving} />
             {fieldErr(dateInvalid, 'Pick a date.')}
           </div>
           <div>
@@ -150,10 +150,10 @@ export default function ExpenseDraftCard({
 
         <div>
           <Label className="text-[11px] text-muted-foreground mb-1 block">Note</Label>
-          <Input value={v.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="Add a note (optional)" className="h-10" disabled={isSaving} />
+          <Input aria-label="Expense note" value={v.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="Add a note (optional)" className="h-10" disabled={isSaving} />
         </div>
 
-        {isError && errorNote && <p className="text-[11px] text-destructive">{errorNote}</p>}
+        {isError && errorNote && <p role="alert" className="astra-issue text-[11px] text-destructive">{errorNote}</p>}
 
         <div className="flex gap-2 pt-1">
           <Button variant="outline" size="sm" className="flex-1" onClick={onCancel} disabled={isSaving}>

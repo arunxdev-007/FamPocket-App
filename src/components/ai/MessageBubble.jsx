@@ -7,13 +7,13 @@ import { Sparkles } from 'lucide-react';
 export default function MessageBubble({ message, children }) {
   const isUser = message.role === 'user';
   return (
-    <div className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
+    <div className={`astra-message flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
       {!isUser && (
         <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
           <Sparkles className="w-4 h-4 text-primary" />
         </div>
       )}
-      <div className={`max-w-[85%] ${isUser ? 'order-1' : ''}`}>
+      <div className={`min-w-0 max-w-[85%] ${isUser ? 'order-1' : ''}`}>
         <div
           className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
             isUser

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#10111d" />
+    <meta name="theme-color" content="#101522" />
     <meta name="description" content="FamPocket — the shared family expense tracker. See where the money goes, stay inside your budget, and save together." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,7 +25,8 @@
           else if (mode === 'system') isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           else isDark = mode === 'dark';
           if (isDark) document.documentElement.classList.add('dark');
-          document.documentElement.style.backgroundColor = isDark ? '#10111d' : '#f6f6fb';
+          var bg = localStorage.getItem('prism-canvas-'+(isDark?'dark':'light'));
+          document.documentElement.style.backgroundColor = /^#[a-f0-9]{6}$/i.test(bg) ? bg : (isDark ? '#101522' : '#f6f8fc');
         } catch (e) {}
       })();
     </script>

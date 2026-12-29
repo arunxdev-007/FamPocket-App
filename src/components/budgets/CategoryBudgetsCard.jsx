@@ -26,7 +26,7 @@ export default function CategoryBudgetsCard({ categories = [], budgets = [], exp
           </p>
         </div>
         <Link
-          to="/settings"
+          to="/settings#category-budgets"
           className="shrink-0 rounded-xl border border-border/70 px-3 py-2 text-[11.5px] font-medium text-primary transition-colors hover:bg-muted"
         >
           Set up
@@ -41,9 +41,9 @@ export default function CategoryBudgetsCard({ categories = [], budgets = [], exp
     <div className="surface-card rounded-[22px] p-4">
       <SectionHeader
         title="Category budgets"
-        subtitle={`${view === 'mine' ? 'Your spending' : 'Family spending'} Â· ${formatCurrency(summary.totalSpent, symbol)} of ${formatCurrency(summary.totalLimit, symbol)}`}
+        subtitle={`${view === 'mine' ? 'Your spending' : 'Family spending'} · ${formatCurrency(summary.totalSpent, symbol)} of ${formatCurrency(summary.totalLimit, symbol)}`}
         action={
-          <Link to="/settings" className="shrink-0 text-[11.5px] font-medium text-primary hover:underline">
+          <Link to="/settings#category-budgets" className="shrink-0 text-[11.5px] font-medium text-primary hover:underline">
             Manage
           </Link>
         }
@@ -65,7 +65,7 @@ export default function CategoryBudgetsCard({ categories = [], budgets = [], exp
 
       {summary.topOver && (
         <p className="mt-3 rounded-xl border border-destructive/20 bg-destructive/[0.07] px-2.5 py-2 text-[10.5px] leading-snug text-destructive">
-          Highest overspending: {summary.topOver.category.name} â€”{' '}
+          Highest overspending: {summary.topOver.category.name} —{' '}
           {formatCurrency(summary.topOver.spent - summary.topOver.limit, symbol)} over budget
         </p>
       )}

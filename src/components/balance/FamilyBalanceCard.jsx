@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Landmark, Banknote, Plus, ArrowLeftRight, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import CountUp from '@/components/CountUp';
@@ -19,7 +19,8 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
   const bank = Number(group?.bank_balance) || 0;
   const cash = Number(group?.cash_balance) || 0;
   const total = bank + cash;
-  const decimals = symbol === '₹' ? 0 : 2;
+  const decimals = 2;
+  const transferTrigger = useRef(null);
 
   return (
     <div className="space-y-2.5">
@@ -38,13 +39,13 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
       <div className="surface-hero relative overflow-hidden rounded-[24px] p-5">
         <div
           aria-hidden="true"
-          className="glow-drift pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-primary/30 blur-[68px]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/.28),transparent_70%)]"
         />
         <div className="relative">
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/85">
             Total balance
           </p>
-          <p className="amount-xl mt-1.5 text-[34px] text-white">
+          <p className="amount-xl break-words mt-1.5 text-[34px] text-white">
             <CountUp value={total} prefix={symbol} decimals={decimals} />
           </p>
 
@@ -53,7 +54,7 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
               <p className="flex items-center gap-1.5 text-[13px] font-medium tracking-normal text-white/85">
                 <Landmark className="h-3 w-3" /> Bank
               </p>
-              <p className="amount-lg mt-1 text-[16px] text-white">
+              <p className="amount-lg break-words mt-1 text-[clamp(14px,4vw,16px)] text-white">
                 <CountUp value={bank} prefix={symbol} decimals={decimals} />
               </p>
             </div>
@@ -61,7 +62,7 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
               <p className="flex items-center gap-1.5 text-[13px] font-medium tracking-normal text-white/85">
                 <Banknote className="h-3 w-3" /> Cash
               </p>
-              <p className="amount-lg mt-1 text-[16px] text-white">
+              <p className="amount-lg break-words mt-1 text-[clamp(14px,4vw,16px)] text-white">
                 <CountUp value={cash} prefix={symbol} decimals={decimals} />
               </p>
             </div>
@@ -75,13 +76,13 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
             <Button onClick={() => setAddOpen(true)} variant="outline" className="h-10">
               <Plus className="h-4 w-4" /> Add money
             </Button>
-            <Button onClick={() => setTransferOpen(true)} variant="outline" className="h-10">
+            <Button ref={transferTrigger} onClick={() => setTransferOpen(true)} variant="outline" className="h-10">
               <ArrowLeftRight className="h-4 w-4" /> Transfer
             </Button>
           </div>
 
           <AddMoneyDialog open={addOpen} onOpenChange={setAddOpen} familyGroupId={group?.id} symbol={symbol} />
-          <TransferDialog open={transferOpen} onOpenChange={setTransferOpen} familyGroupId={group?.id} symbol={symbol} bank={bank} cash={cash} />
+          <TransferDialog returnFocus={transferTrigger} open={transferOpen} onOpenChange={setTransferOpen} familyGroupId={group?.id} symbol={symbol} bank={bank} cash={cash} />
           <ManageBalanceDialog open={manageOpen} onOpenChange={setManageOpen} familyGroupId={group?.id} symbol={symbol} bank={bank} cash={cash} />
         </>
       )}

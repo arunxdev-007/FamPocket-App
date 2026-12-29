@@ -1,11 +1,11 @@
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/useFamilyData';
 import ThemeModeButton from '@/components/ThemeModeButton';
 import NotificationBell from '@/components/NotificationBell';
 import AnimatedOutlet from '@/components/AnimatedOutlet';
 import SpotlightBottomNav, { navItems } from '@/components/SpotlightBottomNav';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { getDisplayName } from '@/lib/displayName';
 import SyncStatus from '@/components/SyncStatus';
 
@@ -13,6 +13,26 @@ export default function Layout() {
   const { data: user, isLoading } = useCurrentUser();
   const navigate = useNavigate();
   const location = useLocation();
+  const navigation = useNavigationType();
+  const previous = useRef(null);
+  const opener = useRef(null);
+
+  // Restore only on a genuine return to the exact Add launcher history entry.
+  // Never move focus away from a dialog, a newly focused field or a deep link.
+  useEffect(() => {
+    const last = previous.current;
+    previous.current = location;
+    if (location.pathname === '/add-expense') {
+      opener.current = location.state?.returnTab === last?.pathname ? last?.key : null;
+      return;
+    }
+    const restore = navigation === 'POP' && opener.current === location.key;
+    opener.current = null;
+    if (!restore || document.activeElement !== document.body) return;
+    const buttons = document.querySelectorAll('[data-expense-launcher], .astra-add');
+    const visible = Array.from(buttons).find(button => button.getClientRects().length);
+    visible?.focus({ preventScroll: true });
+  }, [location, navigation]);
 
   useEffect(() => {
     if (!isLoading && user && !user.family_group_id) {
@@ -39,7 +59,12 @@ export default function Layout() {
   const displayName = getDisplayName(user);
 
   return (
-    <div className={`relative min-h-screen bg-background ${showBottomNav ? 'pb-24 md:pb-0' : ''}`}>
+    <div onPointerDown={e=>{
+      const button=e.target.closest('button,a')
+      if(!button||document.documentElement.dataset.quiet==='true')return
+      const b=button.getBoundingClientRect()
+      button.style.setProperty('--shine',(e.clientX-b.left)+'px '+(e.clientY-b.top)+'px')
+    }} className={`astra-shell relative min-h-screen bg-background ${showBottomNav ? 'pb-24 md:pb-0' : ''}`}>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col border-r border-white/[0.05] bg-[hsl(var(--card)/0.55)] px-3.5 py-6 backdrop-blur-xl md:flex">
         <div className="flex items-center gap-2.5 px-2 pb-7">
@@ -78,7 +103,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        {showFab && <button type="button" onClick={()=>navigate('/add-expense')} className="mt-5 bg-primary text-primary-foreground rounded-2xl py-3 font-semibold">+ Add expense</button>}
+        {showFab && <button data-expense-launcher type="button" onClick={()=>navigate('/add-expense',{state:{returnTab:location.pathname}})} className="mt-5 bg-primary text-primary-foreground rounded-2xl py-3 font-semibold">+ Add expense</button>}
 
         <div className="mt-auto space-y-2 border-t border-white/[0.06] pt-4">
           <div className="flex items-center justify-between rounded-xl px-1 py-1">
@@ -108,7 +133,7 @@ export default function Layout() {
 
       {/* Mobile floating navigation + raised Add Expense button */}
       {showBottomNav && (
-        <SpotlightBottomNav showFab={showFab} onAddExpense={() => navigate('/add-expense')} />
+        <SpotlightBottomNav showFab={showFab} onAddExpense={() => navigate('/add-expense',{state:{returnTab:location.pathname}})} />
       )}
     </div>
   );

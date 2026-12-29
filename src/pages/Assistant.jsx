@@ -34,14 +34,16 @@ export default function Assistant() {
   const [loading, setLoading] = useState(false);
   const [executingId, setExecutingId] = useState(null);
   const scrollRef = useRef(null);
+  const pinned = useRef(true);
+  const composer = useRef(null);
   const savingRef = useRef(new Set());
   const symbol = group?.currency_symbol || '₹';
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+    if (scrollRef.current && pinned.current) {
+      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: document.documentElement.dataset.quiet==='true'||window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
-  }, [messages, loading]);
+  }, [messages.length, loading]);
 
   function todayStr() {
     const d = new Date();
@@ -70,6 +72,7 @@ export default function Assistant() {
   async function send(text) {
     const content = (text ?? input).trim();
     if (!content || loading) return;
+    pinned.current = true;
     const userMsg = { role: 'user', content };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
@@ -104,7 +107,7 @@ export default function Assistant() {
               if (correction.patch.payment_method) merged.paymentMethod = correction.patch.payment_method;
               if (correction.patch.date) merged.date = correction.patch.date;
               if (correction.patch.note != null) merged.note = correction.patch.note;
-              return { ...m, draftValues: merged };
+              return { ...m, draftValues: merged, revision: (m.revision || 0) + 1 };
             }
             return m;
           });
@@ -124,7 +127,7 @@ export default function Assistant() {
       if (action?.draft_id && pendingDrafts.some((d) => d.draft_id === action.draft_id)) {
         setMessages((prev) => prev.map((m) => {
           if (m.draftId === action.draft_id && m.actionState === 'pending') {
-            return { ...m, draftValues: mergeDraftValues(m.draftValues, action) };
+            return { ...m, draftValues: mergeDraftValues(m.draftValues, action), revision: (m.revision || 0) + 1 };
           }
           return m;
         }));
@@ -272,6 +275,7 @@ export default function Assistant() {
 
   function resetChat() {
     setMessages([]);
+    composer.current?.focus({ preventScroll: true });
   }
 
   const empty = messages.length === 0;
@@ -281,7 +285,7 @@ export default function Assistant() {
       variants={staggerContainer(0.05)}
       initial="initial"
       animate="animate"
-      className="flex flex-col h-[calc(100vh-7rem)] md:h-[calc(100vh-4rem)]"
+      className="astra-chat flex flex-col h-[calc(100vh-7rem)] md:h-[calc(100vh-4rem)]"
     >
       {/* Header */}
       <motion.header variants={staggerItem} className="flex items-center gap-2 mb-3">
@@ -316,7 +320,11 @@ export default function Assistant() {
       </motion.div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto space-y-4 pr-1 -mr-1 overscroll-contain">
+      <div ref={scrollRef} role="log" aria-label="Conversation" aria-relevant="additions" tabIndex={0}
+        onScroll={e => {
+          const box = e.currentTarget;
+          pinned.current = box.scrollHeight - box.scrollTop - box.clientHeight < 64;
+        }} className="flex-1 overflow-y-auto space-y-4 pr-1 -mr-1 overscroll-contain">
         {empty ? (
           <motion.div variants={staggerItem} className="space-y-5 pt-2">
             <div className="surface-hero relative overflow-hidden rounded-[22px] p-5">
@@ -327,7 +335,7 @@ export default function Assistant() {
                   </div>
                   <span className="text-[13.5px] font-semibold text-white">Your monthly review</span>
                 </div>
-                <p className="mt-2.5 text-[12.5px] leading-relaxed text-white/60">
+                <p className="mt-2.5 text-[12.5px] leading-relaxed text-white/85">
                   I use records on this device for {monthFullLabel(month)}. Check sync status before relying on totals.
                   Try “Add 120 for food by cash” to review an expense draft.
                 </p>
@@ -344,6 +352,7 @@ export default function Assistant() {
               <MessageBubble key={i} message={m}>
                 {m.proposed_action?.type === 'create_expense' && m.draftId ? (
                   <ExpenseDraftCard
+                    revision={m.revision}
                     value={m.draftValues}
                     categories={categories}
                     symbol={symbol}
@@ -351,7 +360,7 @@ export default function Assistant() {
                     errorNote={m.actionNote}
                     onChange={(vals) => updateDraft(i, vals)}
                     onSave={() => saveDraft(i)}
-                    onCancel={() => cancelDraft(i)}
+                    onCancel={() => { cancelDraft(i); composer.current?.focus({ preventScroll: true }); }}
                   />
                 ) : m.proposed_action && m.actionState === 'pending' ? (
                   <ActionConfirmation
@@ -360,18 +369,18 @@ export default function Assistant() {
                     symbol={symbol}
                     executing={executingId === i}
                     onConfirm={(a) => confirmAction(i, a)}
-                    onCancel={() => cancelAction(i)}
+                    onCancel={() => { cancelAction(i); composer.current?.focus({ preventScroll: true }); }}
                   />
                 ) : null}
                 {m.proposed_action?.type !== 'create_expense' && m.actionNote && m.actionState !== 'pending' && (
-                  <p className={`text-xs mt-1.5 ${m.actionState === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  <p role={m.actionState === 'error' ? 'alert' : 'status'} className={`astra-outcome text-xs mt-1.5 ${m.actionState === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>
                     {m.actionNote}
                   </p>
                 )}
               </MessageBubble>
             ))}
             {loading && (
-              <div className="flex gap-2.5 justify-start">
+              <div role="status" className="flex gap-2.5 justify-start">
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   <Sparkles className="w-4 h-4 text-primary" />
                 </div>
@@ -389,9 +398,10 @@ export default function Assistant() {
       <div className="pt-3 border-t border-border">
         <div className="flex items-center gap-2">
           <Input
+            ref={composer} aria-label="Ask about your money"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
             placeholder="Ask about your money…"
             disabled={loading}
             className="h-11 rounded-full"

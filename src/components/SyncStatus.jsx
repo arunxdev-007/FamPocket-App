@@ -96,10 +96,10 @@ export default function SyncStatus({ familyId }) {
       type="button"
       onClick={() => refresh()}
       className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-muted px-3 text-xs font-medium text-foreground"
-      aria-label={`Sync status: ${label}`}
+      aria-label={`${label}. ${state.failed ? 'Retry sync' : 'Check connection'}`}
     >
       <Icon className={`h-3.5 w-3.5 ${state.syncing ? 'animate-spin' : ''}`} />
-      <span>{label}</span>
+      <span role="status">{label}</span>
       <span className="ml-auto">{state.failed ? 'Retry sync' : 'Check connection'}</span>
     </button></>
   );

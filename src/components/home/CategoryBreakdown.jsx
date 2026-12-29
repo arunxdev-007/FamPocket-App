@@ -18,7 +18,7 @@ export default function CategoryBreakdown({ rows = [], limits = {}, symbol = 'â‚
             icon={PiggyBank}
             title="No expenses yet"
             subtitle="Add your first expense to see where the money goes."
-            action={<Button onClick={onAddExpense}>Add expense</Button>}
+            action={onAddExpense&&<Button onClick={onAddExpense}>Add expense</Button>}
           />
         </div>
       ) : (

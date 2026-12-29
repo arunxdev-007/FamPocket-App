@@ -123,10 +123,10 @@ export default function InvitationManager({ familyGroupId, isAdmin, onInvite }) 
                 onClick={() => copyLink(inv.token, inv.id)}
                 disabled={!inv.token}
                 className="text-muted-foreground hover:text-primary shrink-0"
-                aria-label="Copy invitation link"
+                aria-label={copiedId === inv.id ? 'Invitation link copied' : 'Copy invitation link'}
               >
                 {copiedId === inv.id ? (
-                  <Check className="w-4 h-4 text-emerald-500" />
+                  <Check className="astra-check w-4 h-4 text-emerald-500" />
                 ) : (
                   <Copy className="w-4 h-4" />
                 )}

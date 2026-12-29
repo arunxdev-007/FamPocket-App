@@ -1,3 +1,4 @@
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { familyInviteLink } from '@/lib/inviteLink';
 import { useState, useEffect } from 'react';
 import {
@@ -20,7 +21,8 @@ export default function InviteMemberDialog({ open, onOpenChange, familyName }) {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [link, setLink] = useState('');
-  const [copied, setCopied] = useState(false);
+  const { copy, state } = useCopyFeedback(open && link);
+  const copied = state === 'done';
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -31,7 +33,7 @@ export default function InviteMemberDialog({ open, onOpenChange, familyName }) {
     setError('');
     setLink('');
     setPending(false);
-    setCopied(false);
+
     (async () => {
       try {
         const res = await fampocket.functions.invoke('createFamilyInvitation', {});
@@ -61,16 +63,7 @@ export default function InviteMemberDialog({ open, onOpenChange, familyName }) {
 
   const inviteText = 'Join ' + (familyName || 'our family') + ' on FamPocket: ' + link;
 
-  async function copyLink() {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard may be unavailable */
-    }
-  }
+  const copyLink = () => copy(link);
 
   function shareWhatsApp() {
     if (!link) return;
@@ -111,7 +104,7 @@ export default function InviteMemberDialog({ open, onOpenChange, familyName }) {
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
         ) : error ? (
-          <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>
+          <div role="alert" className="astra-issue p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>
         ) : pending ? (
             <div className="rounded-xl bg-muted px-4 py-4 text-sm text-muted-foreground">
               Invitation saved on this device. A secure link will be created after reconnecting.
@@ -121,6 +114,7 @@ export default function InviteMemberDialog({ open, onOpenChange, familyName }) {
             <div className="rounded-xl bg-muted px-4 py-3 text-xs font-mono text-muted-foreground break-all">
               {link || 'Generating link...'}
             </div>
+            <span role="status" className="block text-xs empty:hidden">{state === 'failed' ? 'Copy failed. Select the link above to copy manually.' : copied ? 'Link copied' : ''}</span>
             <div className="grid grid-cols-3 gap-2">
               <Button
                 variant="outline"
@@ -128,7 +122,7 @@ export default function InviteMemberDialog({ open, onOpenChange, familyName }) {
                 onClick={copyLink}
                 disabled={!link}
               >
-                {copied ? <Check className="w-5 h-5 text-emerald-500" /> : <Copy className="w-5 h-5" />}
+                {copied ? <Check className="astra-check w-5 h-5 text-emerald-500" /> : <Copy className="w-5 h-5" />}
                 <span className="text-xs">{copied ? 'Copied' : 'Copy Link'}</span>
               </Button>
               <Button

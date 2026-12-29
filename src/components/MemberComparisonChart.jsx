@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, LabelList } from 'recharts';
 import { formatCurrency } from '@/lib/format';
 
@@ -13,18 +13,6 @@ const ACCENTS = [
   { from: '#F0C86A', to: '#D9A32A' }, // gold
 ];
 const MUTED = { from: '#8A93A6', to: '#5B6473' };
-
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(mq.matches);
-    update();
-    mq.addEventListener?.('change', update);
-    return () => mq.removeEventListener?.('change', update);
-  }, []);
-  return reduced;
-}
 
 function truncate(str, max) {
   const s = String(str ?? '');
@@ -75,7 +63,6 @@ function BarValueLabel({ x, y, width, value, symbol }) {
 }
 
 export default function MemberComparisonChart({ data = [], symbol = '₹', monthKey }) {
-  const reduced = usePrefersReducedMotion();
 
   const total = useMemo(() => data.reduce((s, d) => s + (Number(d.total) || 0), 0), [data]);
   const maxTotal = useMemo(() => Math.max(0, ...data.map((d) => Number(d.total) || 0)), [data]);
@@ -99,8 +86,8 @@ export default function MemberComparisonChart({ data = [], symbol = '₹', month
 
   return (
     <div className="w-full h-[210px] sm:h-[250px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={chartData} margin={{ top: 26, right: 6, bottom: 2, left: -12 }} barCategoryGap="28%">
+      <ResponsiveContainer className="astra-bars" width="100%" height="100%">
+        <BarChart data={chartData} margin={{ top: 26, right: 6, bottom: 2, left: 2 }} barCategoryGap="28%">
           <defs>
             {chartData.map((d, i) => (
               <linearGradient key={i} id={`memberBar-${monthKey || 'm'}-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -126,7 +113,7 @@ export default function MemberComparisonChart({ data = [], symbol = '₹', month
             tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
             tickLine={false}
             axisLine={false}
-            width={46}
+            width={58}
             tickFormatter={(v) => `${symbol}${v}`}
             allowDecimals={false}
           />
@@ -140,9 +127,7 @@ export default function MemberComparisonChart({ data = [], symbol = '₹', month
             dataKey="total"
             radius={[8, 8, 0, 0]}
             maxBarSize={64}
-            isAnimationActive={!reduced}
-            animationDuration={650}
-            animationEasing="ease-out"
+            isAnimationActive={false}
           >
             {chartData.map((d, i) => (
               <Cell

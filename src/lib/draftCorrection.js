@@ -36,15 +36,15 @@ export function detectDraftCorrection(message, pendingDrafts, categories) {
     m.match(/\b(?:change|make|set|update)\b\s*(?:it|the amount|amount)?\s*(?:to|=|:)?\s*₹?\s*(\d+(?:\.\d+)?)/);
   if (amtMatch) {
     patch.amount = amtMatch[1];
-    changes.push(`amount â†’ ₹${amtMatch[1]}`);
+    changes.push(`amount → ₹${amtMatch[1]}`);
   }
 
   // Payment method â€” only when the message is clearly about the draft's payment.
   if (/\b(cash|upi|card|bank)\b/.test(m) && /\b(paid by|pay by|use|via|payment|method|make it|change to|switch to)\b/.test(m)) {
-    if (/\bcash\b/.test(m)) { patch.payment_method = 'cash'; changes.push('payment â†’ Cash'); }
-    else if (/\bupi\b/.test(m)) { patch.payment_method = 'upi'; changes.push('payment â†’ UPI'); }
-    else if (/\bcard\b/.test(m)) { patch.payment_method = 'card'; changes.push('payment â†’ Card'); }
-    else { patch.payment_method = 'bank_transfer'; changes.push('payment â†’ Bank'); }
+    if (/\bcash\b/.test(m)) { patch.payment_method = 'cash'; changes.push('payment → Cash'); }
+    else if (/\bupi\b/.test(m)) { patch.payment_method = 'upi'; changes.push('payment → UPI'); }
+    else if (/\bcard\b/.test(m)) { patch.payment_method = 'card'; changes.push('payment → Card'); }
+    else { patch.payment_method = 'bank_transfer'; changes.push('payment → Bank'); }
   }
 
   // Category â€” match one of the user's actual categories alongside a correction verb.
@@ -53,14 +53,14 @@ export function detectDraftCorrection(message, pendingDrafts, categories) {
     if (cn && m.includes(cn) && /\b(categor|make|change|set|switch)\b/.test(m)) {
       patch.categoryId = c.id;
       patch.category_name = c.name;
-      changes.push(`category â†’ ${c.name}`);
+      changes.push(`category → ${c.name}`);
       break;
     }
   }
 
   // Date
-  if (/\byesterday\b/.test(m)) { patch.date = shiftDateStr(-1); changes.push('date â†’ yesterday'); }
-  else if (/\btoday\b/.test(m) && /\b(date|set|change)\b/.test(m)) { patch.date = todayStr(); changes.push('date â†’ today'); }
+  if (/\byesterday\b/.test(m)) { patch.date = shiftDateStr(-1); changes.push('date → yesterday'); }
+  else if (/\btoday\b/.test(m) && /\b(date|set|change)\b/.test(m)) { patch.date = todayStr(); changes.push('date → today'); }
 
   // Note: "change note to X", "set note to X"
   const noteMatch = m.match(/(?:note|memo)\s*(?:to|=|:)?\s*(.+)/);

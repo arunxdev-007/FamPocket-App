@@ -1,9 +1,9 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 // Sliding segmented control. Pure transform/opacity motion â€” no layout reads.
-export default function SegmentedControl({ options = [], value, onChange, className = '', small = false }) {
+function SegmentedControl({ options = [], value, onChange, className = '', small = false }) {
   const id = useId();
   return (
     <div
@@ -43,3 +43,4 @@ export default function SegmentedControl({ options = [], value, onChange, classN
     </div>
   );
 }
+export default memo(SegmentedControl);

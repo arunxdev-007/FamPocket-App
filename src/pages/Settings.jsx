@@ -1,4 +1,7 @@
 import { UpdateSettings } from '@/components/AppUpdate';
+import {Quality,Picker} from '../Liquid'
+import {UserRound,KeyRound,ChartPie,Tags,Palette,Accessibility,Bell,Coins,Database,Info,ShieldAlert,Users} from 'lucide-react'
+import {Link} from 'react-router-dom'
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Download, FileText, Check, User, Wallet, ChevronRight, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +19,6 @@ import { getCategoryIcon, ALL_ICONS } from '@/lib/categoryIcons';
 import { formatCurrency, currentMonthKey } from '@/lib/format';
 import { exportExpensesCsv } from '@/lib/exportExpensesCsv';
 import ThemeToggle from '@/components/ThemeToggle';
-import ThemePicker from '@/components/ThemePicker';
 import LogoutDialog from '@/components/LogoutDialog';
 import DeleteHistoryDialog from '@/components/DeleteHistoryDialog';
 import DeleteAccountDialog from '@/components/DeleteAccountDialog';
@@ -187,14 +189,35 @@ export default function Settings() {
     }
   }
 
+  const [query,searchSettings]=useState('')
+  const [visible,reveal]=useState(false)
+  const links = {Appearance:'appearance',Budget:'budget','Category budgets':'category-budgets','About FamPocket':'updates'}
+  const [section,select]=useState(()=>Object.keys(links).find(name=>links[name]===window.location.hash.slice(1)) || '')
+  useEffect(()=>{
+    const id=links[section]
+    if(isLoading || !id || window.location.hash!=='#'+id) return
+    const frame=requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start'}))
+    return ()=>cancelAnimationFrame(frame)
+  },[isLoading,section])
+  const options=[['Appearance',Palette,'theme glass liquid ocean rose sunset forest amethyst titanium obsidian midnight mint custom accent colour light dark'],['Motion & accessibility',Accessibility,'battery reduced animation glass'],['Profile',UserRound,'name account'],['Security',KeyRound,'password'],['Family management',Users,'invite members'],['Budget',ChartPie,'monthly target'],['Category budgets',ChartPie,'limits'],['Categories',Tags,'add remove'],['Notifications',Bell,'alerts'],['Currency',Coins,'money'],['Data',Database,'export download logout history'],['About FamPocket',Info,'sync offline beta update stable version android check'],['Danger zone',ShieldAlert,'delete account']].filter(([key,icon,tags])=>!(key==='Security'&&import.meta.env.VITE_GOOGLE_ONLY==='true')&&[key,tags].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+
+
   if (isLoading) return <SkeletonPage />;
 
   return (
     <div className="space-y-6 pb-4">
       <PageHeader eyebrow={group?.name} title="Settings" subtitle="Profile, budget and preferences" />
 
+      <input className="settingSearch" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>searchSettings(e.target.value)}/>
+      <div className="sections">
+        {!options.length&&<p role="status">No matching settings</p>}
+        {options.map(([key,Icon])=>key==='Family management'?<Link key={key} to="/family"><Icon size={18}/>{key}<ChevronRight size={17}/></Link>:
+        <div key={key} id={links[key]} data-danger={key==='Danger zone'}>
+          <button aria-expanded={section===key} type="button" onClick={e=>{select(section===key?'':key);if(key!=='Security')reveal(false);const el=e.currentTarget;requestAnimationFrame(()=>el.scrollIntoView({block:'nearest'}))}}><Icon size={18}/>{key}<ChevronRight size={17}/></button>
+          {section===key&&<div className="fold panel">
+            {key==='Motion & accessibility'&&<Quality/>}
       {/* Profile */}
-      <SettingsSection title="Profile">
+      {key==='Profile'&&(<SettingsSection title="Profile">
         <div className="flex items-center gap-3 border-b border-border/40 px-2 py-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/[0.06] bg-primary/10 text-[15px] font-semibold text-primary">
             {(displayName || '?')[0]?.toUpperCase()}
@@ -227,10 +250,10 @@ export default function Settings() {
           </div>
           {nameSaved && <p className="mt-2 text-[11px] text-emerald-400">Display name saved.</p>}
         </SettingRow>
-      </SettingsSection>
+      </SettingsSection>)}
 
       {/* Password */}
-      {import.meta.env.VITE_GOOGLE_ONLY !== "true" && <SettingsSection title="Security">
+      {import.meta.env.VITE_GOOGLE_ONLY !== "true" && key==='Security'&&(<SettingsSection title="Security">
         <SettingRow
           icon={Lock}
           title="Change password"
@@ -238,27 +261,28 @@ export default function Settings() {
         >
           <div className="space-y-2">
             <Input
-              type="password"
+              type={visible?"text":"password"}
               autoComplete="current-password"
               value={passwords.current}
               onChange={(e) => setPasswords((value) => ({ ...value, current: e.target.value }))}
               placeholder="Current password"
             />
             <Input
-              type="password"
+              type={visible?"text":"password"}
               autoComplete="new-password"
               value={passwords.next}
               onChange={(e) => setPasswords((value) => ({ ...value, next: e.target.value }))}
               placeholder="New password"
             />
             <Input
-              type="password"
+              type={visible?"text":"password"}
               autoComplete="new-password"
               value={passwords.confirm}
               onChange={(e) => setPasswords((value) => ({ ...value, confirm: e.target.value }))}
               placeholder="Confirm new password"
             />
             <div className="flex items-center gap-2">
+              <button type="button" className="px-2 text-sm text-primary" aria-pressed={visible} onClick={()=>reveal(!visible)}>{visible?'Hide':'Show'} passwords</button>
               <Button onClick={changePassword} disabled={passwordSaving}>
                 {passwordSaving ? 'Saving...' : 'Change password'}
               </Button>
@@ -270,10 +294,10 @@ export default function Settings() {
             </div>
           </div>
         </SettingRow>
-      </SettingsSection>}
+      </SettingsSection>)}
 
       {/* Budget */}
-      <SettingsSection title="Budget" description="The family's monthly spending target">
+      {key==='Budget'&&(<SettingsSection title="Budget" description="The family's monthly spending target">
         <SettingRow
           icon={Wallet}
           title="Monthly family budget"
@@ -297,20 +321,20 @@ export default function Settings() {
             </Button>
           </div>
         </SettingRow>
-      </SettingsSection>
+      </SettingsSection>)}
 
       {/* Per-category monthly budgets */}
-      <CategoryBudgetsSettings
+      {key==='Category budgets'&&<CategoryBudgetsSettings
         familyGroupId={group?.id}
         categories={categories}
         budgets={budgets}
         expenses={expenses}
         symbol={symbol}
         isAdmin={isAdmin}
-      />
+      />}
 
       {/* Categories */}
-      <SettingsSection
+      {key==='Categories'&&(<SettingsSection
         title="Categories"
         action={
           isAdmin ? (
@@ -396,23 +420,23 @@ export default function Settings() {
             );
           })}
         </div>
-      </SettingsSection>
+      </SettingsSection>)}
 
       {/* Appearance */}
-      <SettingsSection title="Appearance">
+      {key==='Appearance'&&(<SettingsSection title="Appearance">
         <div className="space-y-4 p-2.5">
-          <ThemePicker />
+          <ThemeToggle />
           <div className="border-t border-border/60 pt-4">
-            <ThemeToggle />
+            <Picker />
           </div>
         </div>
-      </SettingsSection>
+      </SettingsSection>)}
 
       {/* Notifications */}
-      <NotificationSettings />
+      {key==='Notifications'&&<NotificationSettings />}
 
       {/* Currency */}
-      <SettingsSection title="Currency" description={isAdmin ? undefined : 'Only family admins can change this'}>
+      {key==='Currency'&&(<SettingsSection title="Currency" description={isAdmin ? undefined : 'Only family admins can change this'}>
         <div className="grid grid-cols-4 gap-2 p-2.5">
           {CURRENCIES.map((cur) => {
             const active = group?.currency === cur.c;
@@ -434,10 +458,10 @@ export default function Settings() {
             );
           })}
         </div>
-      </SettingsSection>
+      </SettingsSection>)}
 
       {/* Data */}
-      <SettingsSection title="Data">
+      {key==='Data'&&(<SettingsSection title="Data">
         <SettingRow
           icon={Download}
           title="Export CSV"
@@ -470,21 +494,21 @@ export default function Settings() {
         )}
         <DeleteHistoryDialog />
         <LogoutDialog />
-      </SettingsSection>
+      </SettingsSection>)}
 
-      <SettingsSection title="About FamPocket" description="Family expense tracker · Android and web">
+      {key==='About FamPocket'&&(<SettingsSection title="About FamPocket" description="Family expense tracker · Android and web">
         <UpdateSettings />
         <p className="px-3 pb-3 text-sm text-muted-foreground">
-          Family members can see shared records. Offline changes stay on this device until they sync.
-          The assistant uses local calculations. Exported files may contain private financial details.
+          Family members can see shared records. Offline changes stay on this device until they sync. The assistant uses local calculations. Exported files may contain private financial details.
         </p>
-      </SettingsSection>
-      {user?.id && (
-        <SettingsSection title="Danger zone" className="border-destructive/25">
+      </SettingsSection>)}
+      {user?.id && key==='Danger zone'&&(<SettingsSection title="Danger zone" className="border-destructive/25">
           <DeleteAccountDialog />
-        </SettingsSection>
-      )}
+        </SettingsSection>)}
 
+          </div>}
+        </div>)}
+      </div>
       {!isAdmin && (
         <p className="px-1 text-center text-[11px] text-muted-foreground">
           Only family admins can edit the budget, categories and currency.

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const TONE = {
@@ -9,8 +9,8 @@ const TONE = {
   neutral: 'bg-foreground/30',
 };
 
-// Animated progress fill. Width is animated once per mount/value change with a
-// compositor-friendly transform-free approach (width is cheap at these sizes).
+// Animated progress fill. Keep a full-width track and retarget only the fill transform.
+
 /**
  * @param {{
  *   value?: number,
@@ -22,6 +22,7 @@ const TONE = {
  * }} props
  */
 export default function ProgressBar({ value = 0, tone = 'primary', color, className = '', height = 'h-1.5', delay = 0 }) {
+  const reduced = useReducedMotion();
   const pct = Math.max(0, Math.min(100, Number(value) || 0));
   return (
     <div
@@ -32,10 +33,10 @@ export default function ProgressBar({ value = 0, tone = 'primary', color, classN
       className={cn('w-full overflow-hidden rounded-full bg-muted', height, className)}
     >
       <motion.div
-        initial={{ width: 0 }}
-        animate={{ width: `${pct}%` }}
-        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1], delay }}
-        className={cn('h-full rounded-full', !color && (TONE[tone] || TONE.primary))}
+        initial={false}
+        animate={{ scaleX: pct / 100 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.36, ease: [0.22, 1, 0.36, 1], delay: Math.min(delay, 0.06) }}
+        className={cn('h-full origin-left rounded-full', !color && (TONE[tone] || TONE.primary))}
         style={color ? { backgroundImage: `linear-gradient(90deg, ${color}, ${color}b3)` } : undefined}
       />
     </div>

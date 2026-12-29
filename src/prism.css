@@ -1,0 +1,76 @@
+/* Prism uses an opaque ledger, a shaded statement and an optional optical control layer. */
+:root[data-palette]{--prism-depth:0 12px 28px -18px hsl(var(--hero)/.46);--shell-glint:hsl(var(--primary)/.08)}
+[data-palette] .astra-shell{background:radial-gradient(ellipse 90% 340px at 94% 0,var(--shell-glint),transparent),hsl(var(--background))}
+[data-palette] .astra-shell .surface-hero,[data-palette] .astra-shell .mint-hero.spending-pocket{
+ background:radial-gradient(ellipse 72% 120% at 115% 2%,hsl(var(--tint)/.14),transparent 82%),linear-gradient(116deg,hsl(var(--hero)),hsl(var(--hero-end)));
+ box-shadow:inset 0 1px 0 #ffffff35,var(--prism-depth);color:white;--primary:var(--tint)}
+[data-palette] .astra-shell .surface-card,[data-palette] .accounts>div>button:not(.accountInfo button){background-color:hsl(var(--card));box-shadow:inset 0 0 0 1px hsl(var(--border)/.5)}
+[data-palette] .astra-shell .pocket-dock{background:hsl(var(--card));backdrop-filter:none;box-shadow:var(--prism-depth),var(--rim)}
+[data-palette] .astra-shell .astra-tabs .dock-selection{background:hsl(var(--primary)/.13);border:1px solid hsl(var(--primary)/.2)}
+[data-palette] .astra-shell .pocket-dock a{color:hsl(var(--muted-foreground))}
+[data-palette] .astra-shell .pocket-dock a.current{color:hsl(var(--primary))}
+[data-palette] .pocket-dock .astra-add{color:hsl(var(--primary-foreground));background-color:hsl(var(--primary))}
+[data-palette=glass] .astra-shell{background-image:radial-gradient(ellipse 65% 440px at 100% 160px,hsl(var(--hero-end)/.21),transparent),radial-gradient(ellipse 76% 440px at 0 0,hsl(var(--chart-2)/.18),transparent)}
+[data-palette=glass] .astra-shell .mint-hero.spending-pocket,[data-palette=glass] .astra-shell .surface-hero{
+ background:radial-gradient(ellipse 58% 105% at 103% -7%,#72dce955,transparent 72%),radial-gradient(ellipse 72% 95% at 84% 110%,#947dff44,transparent),linear-gradient(127deg,hsl(var(--hero)),hsl(var(--hero-end)));
+ box-shadow:inset 0 1.5px 1px #ffffff59,inset 0 0 0 1px #fff2,var(--prism-depth)}
+[data-palette=glass] .spending-pocket.mint-hero::after{content:"";position:absolute;left:62%;top:-62%;width:75%;aspect-ratio:1;pointer-events:none;border-radius:50%;border:1px solid #ffffff20;box-shadow:0 0 0 15px #ffffff07,0 0 0 35px #ffffff05;z-index:-1}
+[data-palette=glass] .mint-hero{overflow:hidden}
+[data-material=glass] .astra-shell .astra-tabs .dock-selection{background:radial-gradient(ellipse 55% 26% at var(--glide,50%) 0%,#ffffff56,transparent),linear-gradient(135deg,#ffffff24,hsl(var(--primary)/.17) 53%,#ffffff10);border:1px solid hsl(var(--primary)/.25);box-shadow:inset 1px 1px 1px #ffffff6b,inset -1px -1px 2px hsl(var(--primary)/.25),0 4px 12px #0001}
+[data-material=glass] .astra-shell [role=tablist]{box-shadow:inset 0 1px 1px #fff3,inset 0 0 0 1px hsl(var(--primary)/.12);background:hsl(var(--card)/.85)}
+@supports(backdrop-filter:blur(1px)){
+ @media screen{
+  [data-material=glass]:not([data-quiet=true]) .astra-shell .pocket-dock{
+   background:linear-gradient(166deg,#ffffff16,transparent 45%,hsl(var(--primary)/.07)),hsl(var(--card)/.81);backdrop-filter:blur(17px) saturate(146%);border-color:hsl(var(--primary)/.3);box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 1px #ffffff24,var(--prism-depth)}
+ }
+}
+.prism-heading,.prism-grid button>span:last-child,.prism-heading button{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.prism-heading{min-height:44px;font-size:.88rem}
+.prism-heading span,.prism-heading button{color:hsl(var(--primary));font-weight:700;font-size:.81rem}
+.prism-heading button{min-height:44px;gap:8px}
+.prism-heading button i{background:hsl(var(--muted-foreground));border-radius:20px;width:36px;padding:3px}
+.prism-heading button i:before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:hsl(var(--card));transition:transform .2s var(--spring)}
+.prism-heading button[aria-checked=true] i{background:hsl(var(--primary))}
+.prism-heading button[aria-checked=true] i:before{transform:translateX(14px)}
+.prism-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:10px;margin:0 0 16px}
+.prism-grid button{position:relative;isolation:isolate;overflow:hidden;border-radius:15px;box-shadow:inset 0 0 0 1px hsl(var(--border));padding:5px;transition:transform .18s var(--spring)}
+.prism-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px hsl(var(--primary));color:hsl(var(--primary))}
+.prism-grid button>span:last-child{font-size:.77rem;font-weight:700;text-align:left;min-height:34px;padding:4px}
+.mini{background:var(--sample);display:grid;grid-template-columns:1fr 1fr;padding:7px;gap:4px;border-radius:11px}
+.mini i{background:var(--paper);height:15px;border-radius:4px;position:relative}
+.mini i:first-child{grid-column:1/-1;height:32px;background:linear-gradient(120deg,var(--a),var(--b))}
+.mini i:before{content:"";position:absolute;left:6px;top:6px;width:40%;height:3px;background:var(--tone);border-radius:5px}
+.mini i:first-child:before{top:9px;height:5px;background:var(--line);box-shadow:0 9px 0 -1px #ffffff6b}
+@media(prefers-reduced-motion:no-preference) and (update:fast){
+ :root:not([data-quiet=true]) .prism-grid button:active{transform:scale(.965)}
+ :root:not([data-quiet=true]) .prism-grid button:is(:hover,:active)::after{content:"";position:absolute;inset:0;background:radial-gradient(96px circle at var(--shine,center),hsl(var(--primary)/.17),transparent);pointer-events:none}
+ :root:not([data-quiet=true]) .astra-tabs a svg{transition:scale .21s var(--spring),translate .21s var(--spring)}
+ :root:not([data-quiet=true]) .astra-tabs a:is(:hover,:active,:focus-visible) svg{scale:1.18;translate:0 -2px}
+ :root:not([data-quiet=true]) .astra-tabs a:has(+a:hover) svg,:root:not([data-quiet=true]) .astra-tabs a:hover+a svg{scale:1.06}
+}
+@media(max-width:355px){.prism-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prism-grid button>span:last-child{font-size:.71rem}}
+
+
+.theme-jump{display:grid;place-items:center;height:44px;border-radius:50%}
+.astra-shell .home-stack header .theme-jump{color:hsl(var(--primary));background-color:hsl(var(--primary)/.10)}
+#appearance{scroll-margin-top:14px}
+.resume-tone{display:flex;width:100%;align-items:center;gap:10px;min-height:48px;border-radius:14px;padding:0 12px;background:hsl(var(--muted));font-size:.85rem;font-weight:640}
+.resume-tone span{margin-left:auto;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.resume-tone i{width:19px;height:19px;border-radius:50%;box-shadow:0 0 0 1px hsl(var(--foreground)/.25)}
+.resume-tone[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px hsl(var(--primary))}
+[data-palette] .pocket-dock .astra-add{box-shadow:inset 0 1px 0 #ffffff6b,0 4px 12px hsl(var(--hero)/.17)}
+.light [data-tab].current{font-weight:780}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(update:slow){
+ [data-material=glass]:not([data-quiet=true]) .astra-shell .pocket-dock{background:hsl(var(--card));backdrop-filter:none}
+}
+@media(max-width:359px){
+ .home-stack header>div:last-child{gap:0}
+ .home-stack header h1{font-size:1.23rem}
+}
+/* Balanced keeps the wave inside the selected miniature rather than capturing the viewport. */
+@media(prefers-reduced-motion:no-preference){
+ [data-quality=Balanced]:not([data-quiet=true]) .prism-grid button[aria-pressed=true] .mini i:first-child{overflow:hidden}
+ [data-quality=Balanced]:not([data-quiet=true]) .prism-grid button[aria-pressed=true] .mini i:first-child::after{
+  content:"";position:absolute;top:50%;left:50%;width:105%;aspect-ratio:1;border-radius:50%;background:var(--line);pointer-events:none;animation:prism-wave .42s var(--curve) both}
+ @keyframes prism-wave{from{transform:translate(-50%,-50%) scale(.03);opacity:.42}to{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
+}

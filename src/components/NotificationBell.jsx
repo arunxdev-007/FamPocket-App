@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,6 +23,19 @@ export default function NotificationBell({ className = '' }) {
   const { data: user } = useCurrentUser();
   const { data: notifications = [], isLoading } = useNotifications();
   const { data: unreadCount, isError: unreadCountError } = useUnreadNotificationCount();
+  const bell = useRef(null);
+  const previous = useRef();
+  useEffect(() => {
+    const prior = previous.current;
+    previous.current = unreadCount;
+    if (document.documentElement.dataset.quiet==='true'||!(unreadCount > prior) || !window.matchMedia('(prefers-reduced-motion: no-preference) and (update: fast)').matches) return;
+    const swing = bell.current?.animate?.(
+      [0, -7, 5, -2, 0].map(deg => ({ transform: 'rotate(' + deg + 'deg)' })),
+      { duration: 260, easing: 'ease-out' }
+    );
+    return () => swing?.cancel();
+  }, [unreadCount]);
+
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -69,10 +82,10 @@ export default function NotificationBell({ className = '' }) {
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
-          className={`relative inline-flex items-center justify-center rounded-xl border border-border/70 bg-card/80 backdrop-blur-xl transition-colors hover:bg-muted ${className}`}
+          className={`relative inline-flex items-center justify-center rounded-xl border border-border/70 bg-card transition-colors hover:bg-muted ${className}`}
           aria-label="Notifications"
         >
-          <Bell className="w-5 h-5" />
+          <Bell ref={bell} className="w-5 h-5 origin-top" />
           {Number.isFinite(unreadCount) && unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
               {unreadCount > 9 ? '9+' : unreadCount}

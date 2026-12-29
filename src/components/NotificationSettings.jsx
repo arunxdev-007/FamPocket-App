@@ -17,6 +17,7 @@ export default function NotificationSettings() {
   const [inapp, setInapp] = useState(true);
   const [email, setEmail] = useState(true);
   const [device, setDevice] = useState(() => Capacitor.isNativePlatform() && localStorage.getItem('fp_alerts_' + storageScope()) === 'yes');
+  const [feedback, setFeedback] = useState('');
   const [saving, setSaving] = useState(null);
 
   useEffect(() => {
@@ -28,12 +29,14 @@ export default function NotificationSettings() {
 
   async function toggle(field, value) {
     if (!myMembership) return;
+    setFeedback('Saving preference…');
     setSaving(field);
     try {
       await fampocket.entities.FamilyMember.update(myMembership.id, { [field]: value });
+      setFeedback('Preference saved');
       refresh();
     } catch (_e) {
-      // revert on failure
+      setFeedback('Could not save. Previous setting restored.');
       if (field === 'notif_inapp') setInapp(!value);
       if (field === 'notif_email') setEmail(!value);
     } finally {
@@ -49,14 +52,14 @@ export default function NotificationSettings() {
         description="Bell notifications inside FamPocket"
         action={
           <Switch
-            checked={inapp}
+            aria-label="In-app notifications" checked={inapp}
             disabled={saving === 'notif_inapp' || !myMembership}
             onCheckedChange={(v) => { setInapp(v); toggle('notif_inapp', v); }}
           />
         }
       />
       {Capacitor.isNativePlatform() && <SettingRow icon={Bell} title="Device alerts" description="Show a private alert when sync finds a new notification."
-        action={<Switch checked={device} onCheckedChange={async value => {
+        action={<Switch aria-label="Device alerts" checked={device} onCheckedChange={async value => {
           const { LocalNotifications } = await import('@capacitor/local-notifications');
           if (value && (await LocalNotifications.requestPermissions()).display !== 'granted') {
             alert('Allow notifications in Android settings to enable device alerts.');
@@ -71,12 +74,13 @@ export default function NotificationSettings() {
         description="Email delivery is not configured for this installation."
         action={
           <Switch
-            checked={email}
+            aria-label="Email notifications" checked={email}
             disabled
             onCheckedChange={(v) => { setEmail(v); toggle('notif_email', v); }}
           />
         }
       />
+      <p role="status" className="px-3 text-xs text-muted-foreground empty:hidden">{feedback}</p>
     </SettingsSection>
   );
 }

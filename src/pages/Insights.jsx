@@ -54,6 +54,7 @@ export default function Insights() {
   const { data: expenses = [] } = useExpenses(user?.family_group_id);
   const { month, setMonth, shift } = useMonthParam();
   const [search, setSearch] = useState('');
+  const [period,range]=useState({from:'',to:''})
   const [tab, setTab] = useState('overview');
 
   const { data: group } = useFamilyGroup(user?.family_group_id);
@@ -62,7 +63,9 @@ export default function Insights() {
   const monthExpenses = useMemo(() => expenses.filter((e) => inMonth(e.date, month)), [expenses, month]);
   const filteredExpenses = useMemo(() => filterExpenses(monthExpenses, search, categories), [monthExpenses, search, categories]);
   const searching = isSearching(search);
-  const chartExpenses = searching ? filteredExpenses : monthExpenses;
+  const from = period.from.startsWith(month) ? period.from : ''
+  const to = period.to.startsWith(month) ? period.to : ''
+  const chartExpenses = useMemo(()=> (searching ? filteredExpenses : monthExpenses).filter(e=>tab==='trends'||(!from||e.date>=from)&&(!to||e.date.slice(0,10)<=to)),[searching,filteredExpenses,monthExpenses,from,to,tab]);
 
   const categoryData = useMemo(() => {
     const map = {};
@@ -161,6 +164,10 @@ export default function Insights() {
       </div>
 
       <ExpenseSearchBar value={search} onChange={setSearch} />
+      {tab!=='trends'&&<details className="period"><summary>{from||to?'Filtered dates':'Filter dates'} · {chartExpenses.length} entries</summary>
+        <div>{['from','to'].map(k=><label key={k}>{k==='from'?'From':'Through'}<input aria-label={k} type="date" min={k==='to'&&from?from:month+'-01'} max={k==='from'&&to?to:month+'-'+new Date(+month.slice(0,4),+month.slice(5),0).getDate()} value={k==='from'?from:to} onChange={e=>range({from,to,[k]:e.target.value})}/></label>)}</div>
+        <button onClick={()=>range({from:'',to:''})}>Clear dates</button></details>}
+      {tab==='trends'&&<p className="text-xs text-muted-foreground">Trend covers six full months. Day filters apply to overview and comparison.</p>}
 
       {chartExpenses.length === 0 ? (
         searching ? (
@@ -179,7 +186,7 @@ export default function Insights() {
               {nudge && <SmartNudge>{nudge}</SmartNudge>}
 
               {categoryData.length > 0 && (
-                <CategorySplitChart data={categoryData} symbol={symbol} monthKey={month} />
+                <CategorySplitChart expenses={chartExpenses} data={categoryData} symbol={symbol} monthKey={month} />
               )}
 
               {categoryData.length > 0 && (

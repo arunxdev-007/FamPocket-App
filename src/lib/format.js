@@ -60,3 +60,19 @@ export function formatExpenseDateTime(dateStr, createdStr) {
     : '';
   return timePart ? `${datePart}, ${timePart}` : datePart;
 }
+
+// Share locale setup within one list, without retaining date strings or user data.
+export function makeHistoryFormatters() {
+  const amount = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+  const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+  return {
+    money: (value, symbol) => symbol + amount.format(Number(value) || 0),
+    timestamp(day, loggedAt) {
+      const d = new Date(day);
+      const t = asUtcDate(loggedAt);
+      if (isNaN(d.getTime()) || (t && isNaN(t.getTime()))) return formatExpenseDateTime(day, loggedAt);
+      return t ? date.format(d) + ', ' + time.format(t) : date.format(d);
+    },
+  };
+}

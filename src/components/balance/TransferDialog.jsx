@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import {
   Dialog,
@@ -17,7 +17,7 @@ import { formatCurrency } from '@/lib/format';
 
 // Moves money between Bank and Cash. Total balance is unchanged. This is NOT
 // an expense â€” it never appears in totals, categories, or insights.
-export default function TransferDialog({ open, onOpenChange, familyGroupId, symbol, bank, cash }) {
+export default function TransferDialog({ returnFocus, open, onOpenChange, familyGroupId, symbol, bank, cash }) {
   const refresh = useRefreshFamily();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
@@ -35,9 +35,12 @@ export default function TransferDialog({ open, onOpenChange, familyGroupId, symb
   const fromLabel = from === 'bank' ? 'Bank' : 'Cash';
   const toLabel = to === 'bank' ? 'Bank' : 'Cash';
 
+  const pending=useRef(false);
   async function handleSubmit() {
+    if(pending.current)return;
     const amt = parseFloat(amount);
-    if (!amt || amt <= 0) return;
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount)||!Number.isFinite(amt)||amt <= 0){toast({title:'Use a positive amount with up to two decimal places'});return;}
+    pending.current=true;
     setSaving(true);
     try {
       await applyBalanceDelta(familyGroupId, {
@@ -50,13 +53,18 @@ export default function TransferDialog({ open, onOpenChange, familyGroupId, symb
     } catch (err) {
       toast({ title: err?.message || 'Could not transfer', variant: 'destructive' });
     } finally {
+      pending.current=false;
       setSaving(false);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm" onCloseAutoFocus={event => {
+        if (!returnFocus?.current?.isConnected) return;
+        event.preventDefault();
+        returnFocus.current.focus({ preventScroll: true });
+      }}>
         <DialogHeader>
           <DialogTitle>Transfer</DialogTitle>
         </DialogHeader>
@@ -66,6 +74,7 @@ export default function TransferDialog({ open, onOpenChange, familyGroupId, symb
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
+                aria-pressed={from === 'bank'}
                 onClick={() => setFrom('bank')}
                 className={`rounded-2xl border p-3 text-sm font-medium transition-all ${from === 'bank' ? 'border-primary bg-accent text-accent-foreground' : 'border-border bg-card'}`}
               >
@@ -73,6 +82,7 @@ export default function TransferDialog({ open, onOpenChange, familyGroupId, symb
               </button>
               <button
                 type="button"
+                aria-pressed={from === 'cash'}
                 onClick={() => setFrom('cash')}
                 className={`rounded-2xl border p-3 text-sm font-medium transition-all ${from === 'cash' ? 'border-primary bg-accent text-accent-foreground' : 'border-border bg-card'}`}
               >
@@ -81,7 +91,7 @@ export default function TransferDialog({ open, onOpenChange, familyGroupId, symb
             </div>
           </div>
           <div className="flex items-center justify-center text-muted-foreground">
-            <ArrowRight className="w-4 h-4 rotate-90" />
+            <span key={from} className="astra-flow" aria-hidden="true"><ArrowRight className="w-4 h-4 rotate-90" /></span>
           </div>
           <p className="text-center text-sm text-muted-foreground">
             To <span className="font-medium text-foreground">{toLabel}</span>

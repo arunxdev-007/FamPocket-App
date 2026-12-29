@@ -1,9 +1,11 @@
+import {Palette} from 'lucide-react'
+import {Spending,Accounts} from '../Liquid'
+import { makeHistoryFormatters } from '@/lib/format';
 import MonthlyFlow from '@/components/MonthlyFlow';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Search, FileText, Sheet, Sparkles, Landmark, Banknote, ChevronRight } from 'lucide-react';
+import { Search, FileText, Sheet, Sparkles, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import EmptyState from '@/components/EmptyState';
 import { SkeletonPage } from '@/components/Skeleton';
@@ -23,16 +25,13 @@ import { limitMapForMonth } from '@/lib/categoryBudget';
 import { formatCurrency, inMonth } from '@/lib/format';
 import { useMonthParam } from '@/hooks/useMonthParam';
 import MonthNavigator from '@/components/MonthNavigator';
-import { staggerContainer, staggerItem } from '@/lib/motion';
 import AiInsights from '@/components/ai/AiInsights';
 import NotificationBell from '@/components/NotificationBell';
 import ThemeModeButton from '@/components/ThemeModeButton';
 import PageHeader from '@/components/ui-kit/PageHeader';
 import SectionHeader from '@/components/ui-kit/SectionHeader';
 import SegmentedControl from '@/components/ui-kit/SegmentedControl';
-import StatTile from '@/components/ui-kit/StatTile';
 import TransactionRow from '@/components/ui-kit/TransactionRow';
-import SpendHeroCard from '@/components/home/SpendHeroCard';
 import MonthlyBudgetCard from '@/components/home/MonthlyBudgetCard';
 import CategoryBreakdown from '@/components/home/CategoryBreakdown';
 import MemberBreakdown from '@/components/home/MemberBreakdown';
@@ -54,6 +53,7 @@ export default function Home() {
   const { data: budgets = [] } = useCategoryBudgets(user?.family_group_id);
   const [view, setView] = useState('family');
   const [search, setSearch] = useState('');
+  const [limit, setLimit]=useState(24)
   const [showAll, setShowAll] = useState(false);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const { month, setMonth, shift } = useMonthParam();
@@ -70,7 +70,7 @@ export default function Home() {
   const handleExportPdf = async () => {
     const { exportExpensesPdf } = await import('@/lib/exportExpensesPdf');
     await exportExpensesPdf({
-      expenses: searching ? filterExpenses(historyExpenses, search, categories) : historyExpenses,
+      expenses: results,
       categories,
       members,
       group,
@@ -80,7 +80,7 @@ export default function Home() {
 
   const handleExportCsv = () => {
     return exportExpensesCsv({
-      expenses: searching ? filterExpenses(historyExpenses, search, categories) : historyExpenses,
+      expenses: results,
       categories,
       members,
       group,
@@ -104,9 +104,16 @@ export default function Home() {
   // Filters narrow the history list only — the month totals, budgets and
   // category breakdown above stay a complete picture of the month.
   const historyExpenses = useMemo(
-    () => applyExpenseFilters(scopedExpenses, filters),
+    () => applyExpenseFilters(scopedExpenses, filters).slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.created_date||'').localeCompare(String(a.created_date||''))),
     [scopedExpenses, filters]
   );
+
+  const results = useMemo(() => searching ? filterExpenses(historyExpenses, search, categories) : historyExpenses,
+    [searching, historyExpenses, search, categories]);
+  useEffect(()=>setLimit(24),[month,filters,search,view,showAll])
+  const formatters = useMemo(() => makeHistoryFormatters(), [month, expenses]);
+  const editExpense = useCallback(id => navigate(`/edit-expense/${id}`), [navigate]);
+  const admin = members.some(m => m.user_id === user?.id && m.role === 'admin');
 
   // A range picked in one month would silently hide everything in another, so
   // switching month drops only the dates and keeps category/member.
@@ -186,13 +193,8 @@ export default function Home() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-    <motion.div
-      variants={staggerContainer(0.05)}
-      initial="initial"
-      animate="animate"
-      className="home-stack space-y-4"
-    >
-      <motion.div variants={staggerItem}>
+    <div className="home-stack space-y-4">
+      <div>
         <PageHeader
           eyebrow={group?.name}
           title={firstName ? `Hi, ${firstName}` : 'Overview'}
@@ -209,20 +211,23 @@ export default function Home() {
                 <Sparkles className="w-4 h-4" />
               </Button>
               <NotificationBell className="w-9 h-9" />
+              <button type="button" className="theme-jump" aria-label="Choose theme" onClick={()=>navigate('/settings#appearance')}>
+                <Palette size={18} />
+              </button>
               <ThemeModeButton className="w-9 h-9" />
             </>
           }
         />
-      </motion.div>
+      </div>
 
-      <motion.div variants={staggerItem} className="home-controls space-y-2">
+      <div className="home-controls space-y-2">
         <MonthNavigator month={month} onPrev={() => shift(-1)} onNext={() => shift(1)} onPick={setMonth} />
         <SegmentedControl options={VIEWS} value={view} onChange={setView} />
-      </motion.div>
+      </div>
 
       {/* Hero: the one number that matters */}
-      <motion.div variants={staggerItem}>
-        <SpendHeroCard
+      <div>
+        <Spending key={month+view} month={month}
           label={view === 'mine' ? 'My spending' : 'Total spent'}
           total={scopedTotal}
           symbol={symbol}
@@ -230,30 +235,25 @@ export default function Home() {
           share={view !== 'mine' ? `Your share ${formatCurrency(myTotal, symbol)}` : null}
           sparkValues={sparkValues}
         />
-      </motion.div>
+      </div>
 
       <MonthlyFlow group={group} month={month} spent={scopedTotal} userId={view === 'mine' ? user?.id : ''} />
-      {/* Current balances — compact, always visible */}
-      <motion.div variants={staggerItem} className="grid grid-cols-2 gap-2.5">
-        <StatTile icon={Landmark} label="Bank" value={group?.bank_balance} prefix={symbol} decimals={2} tone="primary" />
-        <StatTile icon={Banknote} label="Cash" value={group?.cash_balance} prefix={symbol} decimals={2} tone="success" />
-      </motion.div>
-
+      <Accounts group={group} symbol={symbol}/>
       {/* This month's budget */}
       {view !== 'compare' && (
-        <motion.div variants={staggerItem}>
+        <div>
           <MonthlyBudgetCard
             spent={scopedTotal}
             budget={budget}
             symbol={symbol}
-            onAdjust={() => navigate('/settings')}
+            onAdjust={() => navigate('/settings#budget')}
           />
-        </motion.div>
+        </div>
       )}
 
       {/* Per-category monthly budgets */}
       {view !== 'compare' && (
-        <motion.div variants={staggerItem}>
+        <div>
           <CategoryBudgetsCard
             categories={categories}
             budgets={budgets}
@@ -262,37 +262,37 @@ export default function Home() {
             symbol={symbol}
             view={view}
           />
-        </motion.div>
+        </div>
       )}
 
       {/* AI insights — data-driven, grounded in real numbers */}
       {view !== 'compare' && (
-        <motion.div variants={staggerItem}>
+        <div>
           <AiInsights expenses={expenses} categories={categories} group={group} user={user} symbol={symbol} />
-        </motion.div>
+        </div>
       )}
 
       {/* Compare view */}
       {view === 'compare' ? (
-        <motion.div key={month} variants={staggerItem}>
+        <div key={month}>
           <MemberBreakdown members={memberTotals} familyTotal={familyTotal} symbol={symbol} month={month} />
-        </motion.div>
+        </div>
       ) : (
         <>
           {/* Category breakdown */}
-          <motion.div key={month} variants={staggerItem}>
+          <div key={month}>
             <CategoryBreakdown
               rows={categoryTotals}
               limits={budgetLimits}
               symbol={symbol}
-              onAddExpense={() => navigate('/add-expense')}
+              onAddExpense={user?.family_role==='viewer'?null:() => navigate('/add-expense')}
             />
-          </motion.div>
+          </div>
 
           {/* Search + filters + history */}
-          <motion.div variants={staggerItem} className="space-y-3">
+          <div className="space-y-3">
             <SectionHeader
-              title={searching || filtersActive ? `Results (${search ? filterExpenses(historyExpenses, search, categories).length : historyExpenses.length})` : showAll ? 'History' : 'Recent expenses'}
+              title={searching || filtersActive ? `Results (${results.length})` : showAll ? 'History' : 'Recent expenses'}
               subtitle={searching || filtersActive ? 'Matching your search' : `${scopedExpenses.length} entries this month`}
               action={
                 <div className="flex items-center gap-1">
@@ -318,7 +318,7 @@ export default function Home() {
               }
             />
 
-            <div className="sticky top-0 z-20 -mx-4 bg-background/85 px-4 py-1.5 backdrop-blur-xl md:mx-0 md:px-0">
+            <div className="sticky top-0 z-20 -mx-4 bg-background px-4 py-1.5 md:mx-0 md:px-0">
               <ExpenseSearchBar value={search} onChange={setSearch} />
             </div>
 
@@ -335,10 +335,7 @@ export default function Home() {
             />
 
             {(() => {
-              const results = searching
-                ? filterExpenses(historyExpenses, search, categories)
-                : historyExpenses;
-              const recentExpenses = searching || showAll ? results : results.slice(0, 5);
+              const recentExpenses = searching || showAll ? results.slice(0,limit) : results.slice(0, 5);
               if (recentExpenses.length === 0) {
                 if (!searching && !filtersActive) return null;
                 return (
@@ -361,30 +358,34 @@ export default function Home() {
                 );
               }
               return (
-                <motion.div key={'recent-' + month} variants={staggerItem}>
+                <div key={'recent-' + month}>
                   <div className="surface-card rounded-[22px] p-2">
-                    {recentExpenses.map((e) => {
+                    {recentExpenses.map((e,idx) => {
                       const cat = categories.find((c) => c.id === e.category_id);
                       const member = members.find((m) => m.user_id === e.created_by_id);
                       const mine = e.created_by_id === user?.id;
-                      const canEdit = mine || members.some((m) => m.user_id === user?.id && m.role === 'admin');
+                      const canEdit = user?.family_role!=='viewer' && (mine || admin);
                       return (
-                        <TransactionRow
-                          key={e.id}
-                          expense={{ ...e, category_name: e.category_name || cat?.name }}
+                        <div key={e.id}>
+                          {(idx===0||recentExpenses[idx-1].date!==e.date)&&<h3 className="day">{new Date(e.date.slice(0,10)+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</h3>}
+                          <TransactionRow
+                          expense={e}
+                          formatters={formatters}
                           category={cat}
                           memberLabel={mine ? 'You' : member?.user_name}
                           mine={mine}
                           symbol={symbol}
-                          onEdit={canEdit ? () => navigate(`/edit-expense/${e.id}`) : undefined}
-                        />
+                          onEdit={canEdit ? editExpense : undefined}
+                        /></div>
                       );
                     })}
                   </div>
 
+                   {(searching||showAll)&&limit<results.length&&<button className="more-rows" onClick={()=>setLimit(n=>n+24)}>Show next {Math.min(results.length-limit,24)} · {limit} of {results.length}</button>}
                   {!searching && results.length > 5 && (
                     <button
                       type="button"
+                      aria-expanded={showAll}
                       onClick={() => setShowAll((v) => !v)}
                       className="press mt-2 flex w-full items-center justify-center gap-1 rounded-2xl border border-border/70 py-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
                     >
@@ -392,13 +393,13 @@ export default function Home() {
                       <ChevronRight className={`w-3.5 h-3.5 transition-transform ${showAll ? '-rotate-90' : ''}`} />
                     </button>
                   )}
-                </motion.div>
+                </div>
               );
             })()}
-          </motion.div>
+          </div>
         </>
       )}
-    </motion.div>
+    </div>
     </PullToRefresh>
   );
 }

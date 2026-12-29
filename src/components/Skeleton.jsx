@@ -27,7 +27,7 @@ export function SkeletonGrid({ count = 4 }) {
 
 export function SkeletonPage() {
   return (
-    <div className="space-y-5">
+    <div role="status" aria-label="Loading page" className="space-y-5">
       <div className="space-y-2">
         <Skeleton className="h-3 w-20 rounded-full" />
         <Skeleton className="h-7 w-44 rounded-full" />

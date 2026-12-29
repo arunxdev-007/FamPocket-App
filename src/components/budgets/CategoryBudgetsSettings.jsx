@@ -118,7 +118,7 @@ export default function CategoryBudgetsSettings({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-medium">{cat.name}</p>
                     <p className="text-[10.5px] text-muted-foreground">
-                      {spent > 0 ? `${formatCurrency(spent, symbol)} spent Â· no limit` : 'No limit set'}
+                      {spent > 0 ? `${formatCurrency(spent, symbol)} spent · no limit` : 'No limit set'}
                     </p>
                   </div>
                   {isAdmin && (

@@ -1,88 +1,87 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState, useId, useRef, useLayoutEffect } from 'react';
 import { PieChart, Pie, Cell, Sector, ResponsiveContainer } from 'recharts';
-import { motion } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/format';
-import { staggerContainer, staggerItem, EASE } from '@/lib/motion';
 
 // Shows only this many legend rows by default; the rest live behind a toggle so
 // the card stays compact when a family has many categories.
 const LEGEND_PREVIEW = 6;
-
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(mq.matches);
-    update();
-    mq.addEventListener?.('change', update);
-    return () => mq.removeEventListener?.('change', update);
-  }, []);
-  return reduced;
-}
-
-// Smoothly tweens a currency value from its previous target to the new one,
-// formatting with the same rules as formatCurrency (no fabricated amounts).
-function AnimatedCurrency({ value, symbol = '₹', duration = 600, reduced }) {
-  const [display, setDisplay] = useState(Number(value) || 0);
-  const fromRef = useRef(Number(value) || 0);
-  const rafRef = useRef(null);
-
-  useEffect(() => {
-    const from = fromRef.current;
-    const to = Number(value) || 0;
-    if (reduced || from === to) {
-      setDisplay(to);
-      fromRef.current = to;
-      return;
-    }
-    const start = performance.now();
-    const tick = (now) => {
-      const p = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setDisplay(from + (to - from) * eased);
-      if (p < 1) rafRef.current = requestAnimationFrame(tick);
-      else {
-        setDisplay(to);
-        fromRef.current = to;
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [value, duration, reduced]);
-
-  const formatted = (Number(display) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-  return <>{symbol}{formatted}</>;
-}
 
 // Custom active sector: same geometry, slightly larger outer radius.
 function renderActiveShape(props) {
   return <Sector {...props} outerRadius={(props.outerRadius || 0) + 7} cornerRadius={6} />;
 }
 
-export default function CategorySplitChart({ data, symbol = '₹', monthKey }) {
-  const reduced = usePrefersReducedMotion();
-  const [selected, setSelected] = useState(null);
+export default function CategorySplitChart({ expenses=[], data, symbol = '₹', monthKey }) {
+  const [choice, choose] = useState(null);
+  const index = data.findIndex(c=>c.id===choice)
+  const selected = index<0 ? null : index
+  const panelId = useId();
+  const legend = useRef(null);
+  const heading = useRef(null);
+  const focusDetails = useRef(false);
+  const category = data[index];
+  const matches = useMemo(() => category
+    ? expenses.filter(e => e.category_id === category.id) : [], [expenses, category]);
   const [hover, setHover] = useState(null);
   const [legendExpanded, setLegendExpanded] = useState(false);
 
   const total = useMemo(() => data.reduce((s, c) => s + c.value, 0), [data]);
   const hasData = data.length > 0 && total > 0;
 
-  // Reset selection when the data set changes (month switch) so a stale
-  // highlight never points at a category that no longer exists.
   useEffect(() => {
-    setSelected(null);
+    choose(null);
     setHover(null);
+    setLegendExpanded(false);
   }, [monthKey]);
 
-  const activeIndex = hover ?? selected;
+  useEffect(() => {
+    if (choice != null && index < 0) choose(null);
+  }, [choice, index]);
+
+  useLayoutEffect(() => {
+    if (focusDetails.current && heading.current) {
+      heading.current.focus({ preventScroll: true });
+      heading.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    focusDetails.current = false;
+  }, [choice]);
+
+  function dismiss() {
+    const trigger = legend.current?.querySelector('[aria-pressed=true]');
+    choose(null);
+    setHover(null);
+    trigger?.focus({ preventScroll: true });
+    trigger?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+
+  function handleSegmentClick(_, i) {
+    if (i === selected) return dismiss();
+    if (!data[i]) return;
+    if (i >= LEGEND_PREVIEW) setLegendExpanded(true);
+    setHover(null);
+    focusDetails.current = true;
+    choose(data[i].id);
+  }
+
+  function moveFocus(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'Escape' && category) { event.preventDefault(); dismiss(); return; }
+    const buttons = Array.from(legend.current.querySelectorAll('button[aria-pressed]'));
+    const i = buttons.indexOf(event.target);
+    if (i === -1) return;
+    const next = { ArrowDown: i+1, ArrowRight: i+1, ArrowUp: i-1, ArrowLeft: i-1,
+      Home: 0, End: buttons.length-1 }[event.key];
+    if (!Number.isInteger(next)) return;
+    event.preventDefault();
+    const button = buttons[(next + buttons.length) % buttons.length];
+    button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+
+  const activeIndex = selected ?? (data[hover] ? hover : null);
   const activeCat = activeIndex != null ? data[activeIndex] : null;
   const activePct = activeCat ? (activeCat.value / total) * 100 : 0;
-
-  function handleSegmentClick(_, index) {
-    setSelected((s) => (s === index ? null : index));
-  }
 
   if (!hasData) {
     return (
@@ -105,12 +104,12 @@ export default function CategorySplitChart({ data, symbol = '₹', monthKey }) {
   return (
     <Card className="rounded-[22px] p-4">
       <h2 className="text-[13px] font-semibold">Category split</h2>
-      <p className="mt-0.5 text-[11px] text-muted-foreground">Tap a slice to inspect it</p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">Select a category to see its transactions</p>
       <div className="mt-3 flex flex-col items-center gap-5 md:flex-row">
-        <div className="w-48 h-48 relative shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
+        <div aria-hidden="true" className="w-48 h-48 relative shrink-0">
+          <ResponsiveContainer className="astra-ring" width="100%" height="100%">
+            <PieChart accessibilityLayer={false}>
+              <Pie rootTabIndex={-1}
                 data={data}
                 dataKey="value"
                 nameKey="name"
@@ -121,19 +120,17 @@ export default function CategorySplitChart({ data, symbol = '₹', monthKey }) {
                 stroke="none"
                 startAngle={90}
                 endAngle={-270}
-                isAnimationActive={!reduced}
-                animationDuration={850}
-                animationEasing="ease-out"
+                isAnimationActive={false}
                 activeIndex={activeIndex != null ? [activeIndex] : undefined}
                 activeShape={renderActiveShape}
                 onClick={handleSegmentClick}
-                onMouseEnter={(_, i) => setHover(i)}
+                onMouseEnter={(_, i, event) => { if (window.matchMedia('(hover: hover)').matches && !category) setHover(i); }}
                 onMouseLeave={() => setHover(null)}
               >
                 {data.map((entry, i) => (
                   <Cell
-                    key={i}
-                    fill={entry.color}
+                    key={entry.id}
+                    fill={i===0?'hsl(var(--chart-1))':i===1?'hsl(var(--chart-2))':entry.color}
                     fillOpacity={activeIndex == null ? 1 : i === activeIndex ? 1 : 0.3}
                     style={{ transition: 'fill-opacity 250ms ease-out' }}
                   />
@@ -144,79 +141,77 @@ export default function CategorySplitChart({ data, symbol = '₹', monthKey }) {
 
           {/* Center total / active category */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <motion.div
-              initial={reduced ? false : { opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, ease: EASE, delay: reduced ? 0 : 0.25 }}
-              className="relative flex flex-col items-center justify-center text-center"
-            >
-              <motion.div
-                animate={{ opacity: activeCat ? 0 : 1 }}
-                transition={{ duration: 0.18, ease: EASE }}
-                className="flex flex-col items-center"
-              >
+            {activeCat ? (
+              <div className="flex flex-col items-center text-center">
+                <span className="text-[11px] text-muted-foreground max-w-[106px] truncate">{activeCat.name}</span>
+                <span className="max-w-[106px] break-all text-base font-bold tabular-nums leading-tight">{formatCurrency(activeCat.value, symbol)}</span>
+                <span className="text-[10px] text-muted-foreground">{activePct.toFixed(1)}% of total</span>
+              </div>
+            ) : (
+              <>
                 <span className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">Total</span>
-                <span className="amount-lg mt-0.5 text-[18px] leading-tight">
-                  <AnimatedCurrency value={total} symbol={symbol} reduced={reduced} />
-                </span>
-              </motion.div>
-              {activeCat && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.18, ease: EASE }}
-                  className="absolute inset-0 flex flex-col items-center justify-center"
-                >
-                  <span className="text-[11px] text-muted-foreground max-w-[112px] truncate">{activeCat.name}</span>
-                  <span className="text-base font-bold tabular-nums leading-tight">{formatCurrency(activeCat.value, symbol)}</span>
-                  <span className="text-[10px] text-muted-foreground">{activePct.toFixed(1)}% of total</span>
-                </motion.div>
-              )}
-            </motion.div>
+                <span className="amount-lg mt-0.5 max-w-[106px] break-all text-center leading-tight">{formatCurrency(total, symbol)}</span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Legend */}
-        <motion.ul
-          variants={staggerContainer(0.04)}
-          initial="initial"
-          animate="animate"
-          className="flex-1 space-y-0.5 w-full"
-        >
+        <ul ref={legend} onKeyDown={moveFocus} aria-label={'Spending by category, total ' + formatCurrency(total, symbol)} className="drill-legend flex-1 space-y-0.5 w-full">
           {legendRows.map((c, i) => {
             const isActive = activeIndex === i;
             const pct = (c.value / total) * 100;
             return (
-              <motion.li
-                key={c.name}
-                variants={staggerItem}
-                onClick={() => setSelected((s) => (s === i ? null : i))}
-                className={`flex cursor-pointer select-none items-center gap-2 rounded-xl px-2 py-1.5 text-[12.5px] transition-colors ${
+              <li key={c.id}>
+                <button type="button" aria-pressed={selected === i}
+                aria-expanded={selected === i} aria-controls={panelId}
+                onClick={event => handleSegmentClick(event, i)}
+                className={`flex min-h-11 w-full text-left cursor-pointer select-none items-center gap-2 rounded-xl px-2 py-1.5 text-[12.5px] transition-colors ${
                   isActive ? 'bg-muted' : 'hover:bg-muted/60'
                 }`}
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0 transition-opacity"
-                  style={{ backgroundColor: c.color, opacity: activeIndex == null || isActive ? 1 : 0.4 }}
+                  style={{ backgroundColor:i===0?'hsl(var(--chart-1))':i===1?'hsl(var(--chart-2))':c.color, opacity: activeIndex == null || isActive ? 1 : 0.4 }}
                 />
                 <span className="flex-1 truncate">{c.name}</span>
                 <span className="font-medium tabular-nums">{formatCurrency(c.value, symbol)}</span>
                 <span className="text-xs text-muted-foreground tabular-nums w-9 text-right">{pct.toFixed(0)}%</span>
-              </motion.li>
+                </button>
+              </li>
             );
           })}
           {hiddenCount > 0 && (
             <li className="pt-1">
               <button
-                onClick={() => setLegendExpanded((v) => !v)}
+                aria-expanded={legendExpanded}
+                onClick={() => {
+                  if (legendExpanded && index >= LEGEND_PREVIEW) choose(null);
+                  setLegendExpanded(v => !v);
+                }}
                 className="text-xs font-medium text-primary hover:underline"
               >
                 {legendExpanded ? 'Show less' : `+${hiddenCount} more`}
               </button>
             </li>
           )}
-        </motion.ul>
+        </ul>
       </div>
+      <section id={panelId} hidden={!category} aria-labelledby={category ? panelId+'-title' : undefined}
+        onKeyDown={event => {
+          if (event.key === 'Escape') { event.preventDefault(); dismiss(); }
+        }}>
+        {category && <div className="drill fold">
+          <h3 ref={heading} tabIndex={-1} id={panelId+'-title'}>
+            {category.name} · {formatCurrency(category.value, symbol)}
+            <small>{matches.length} matching {matches.length === 1 ? 'expense' : 'expenses'}</small>
+          </h3>
+          <button type="button" className="return-category" onClick={dismiss}>Back to categories</button>
+          <ol>{matches.map(e => <li key={e.id}>
+            <span>{e.note || e.category_name}<small>{e.date}</small></span>
+            <b>{formatCurrency(e.amount, symbol)}</b>
+          </li>)}</ol>
+        </div>}
+      </section>
     </Card>
   );
 }

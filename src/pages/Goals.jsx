@@ -1,3 +1,4 @@
+import { Reservoir } from '../Liquid'
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Target, Plus } from 'lucide-react';
@@ -73,6 +74,7 @@ export default function Goals() {
       });
       refresh();
       setContributeGoal(null);
+      window.dispatchEvent(new CustomEvent('liquid-saved',{detail:'Contribution added'}));return true
     } catch (err) {
       queryClient.setQueryData(contributionKey, previousContributions);
       alert(err?.message || 'Could not add contribution');
@@ -103,7 +105,7 @@ export default function Goals() {
         title="Savings goals"
         subtitle="Save together for what matters"
         actions={
-          goals.length > 0 && !showForm ? (
+          user?.family_role!=='viewer' && goals.length > 0 && !showForm ? (
             <Button onClick={() => setShowForm(true)} className="h-9 px-3 text-[12.5px]">
               <Plus className="h-3.5 w-3.5" /> New goal
             </Button>
@@ -117,14 +119,14 @@ export default function Goals() {
             icon={Target}
             title="No goals yet"
             subtitle="Create a shared target like a vacation fund and watch everyone chip in."
-            action={<Button onClick={() => setShowForm(true)}><Plus className="w-4 h-4" /> New goal</Button>}
+            action={user?.family_role!=='viewer' && <Button onClick={() => setShowForm(true)}><Plus className="w-4 h-4" /> New goal</Button>}
           />
         </div>
       ) : (
         <>
           {/* Shared pot summary */}
           {goals.length > 0 && (
-            <div className="surface-card rounded-[22px] p-4">
+            <div className="surface-card goal-head rounded-[22px] p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="overline">Saved together</p>
@@ -133,9 +135,7 @@ export default function Goals() {
                     across {goals.length} {goals.length === 1 ? 'goal' : 'goals'} · target {formatCurrency(totalTarget, symbol)}
                   </p>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-emerald-400/12">
-                  <Target className="h-[18px] w-[18px] text-emerald-400" strokeWidth={2.2} />
-                </div>
+                <Reservoir pct={overallPct}/>
               </div>
               <ProgressBar className="mt-3" value={overallPct} tone="success" height="h-2" />
             </div>

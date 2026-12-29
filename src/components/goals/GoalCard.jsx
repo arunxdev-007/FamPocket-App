@@ -1,5 +1,6 @@
+import {Reservoir} from '../../Liquid'
 import { useState } from 'react';
-import { Target, Trash2, Users, ChevronDown, Plus } from 'lucide-react';
+import { Trash2, Users, ChevronDown, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ProgressBar from '@/components/ui-kit/ProgressBar';
 import { formatCurrency } from '@/lib/format';
@@ -45,22 +46,9 @@ export default function GoalCard({ goal, contributions, members, user, symbol, o
 
   return (
     <div className="surface-card motion-card relative overflow-hidden rounded-[22px] p-4">
-      {/* Per-goal ambient wash â€” the only colour on the card. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-90"
-        style={{ background: `radial-gradient(120% 100% at 12% -20%, ${accent}2e, transparent 70%)` }}
-      />
-
       <div className="relative">
         <div className="flex items-start gap-3">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ring-1 ring-inset ring-white/[0.06]"
-            style={{ backgroundColor: `${accent}26` }}
-          >
-            <Target className="h-5 w-5" style={{ color: accent }} strokeWidth={2.2} />
-          </div>
-
+          <Reservoir pct={pct}/>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -88,11 +76,12 @@ export default function GoalCard({ goal, contributions, members, user, symbol, o
                   of {formatCurrency(goal.target_amount, symbol)}
                 </span>
               </p>
-              <span className="amount-lg text-[13px]" style={{ color: accent }}>
+              <span className="amount-lg text-[13px]" style={{ color: "hsl(var(--primary))" }}>
                 {pct.toFixed(0)}%
               </span>
             </div>
 
+            <p className="remaining">{done?'Target reached':formatCurrency(Math.max(0,goal.target_amount-saved),symbol)+' remaining'}</p>
             <ProgressBar className="mt-2" value={pct} height="h-2" color={accent} />
 
             <div className="mt-2.5 flex items-center justify-between">
@@ -102,10 +91,11 @@ export default function GoalCard({ goal, contributions, members, user, symbol, o
               </span>
               <button
                 type="button"
+                aria-expanded={open}
                 onClick={() => setOpen((v) => !v)}
                 className="flex items-center gap-1 text-[10.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                {open ? 'Hide' : `${goalContribs.length} entries`}
+                {open ? 'Hide' : `${goalContribs.length} ${goalContribs.length === 1 ? 'entry' : 'entries'}`}
                 <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
               </button>
             </div>
@@ -113,13 +103,13 @@ export default function GoalCard({ goal, contributions, members, user, symbol, o
         </div>
 
         <div className="mt-3 flex gap-2">
-          <Button size="sm" className="flex-1" onClick={onContribute}>
+          {user?.family_role!=='viewer' && <Button size="sm" className="flex-1" onClick={onContribute}>
             <Plus className="h-3.5 w-3.5" /> Contribute
-          </Button>
+          </Button>}
         </div>
 
         {open && (
-          <div className="mt-3 space-y-2 border-t border-border/60 pt-3">
+          <div className="astra-entries mt-3 space-y-2 border-t border-border/60 pt-3">
             {goalContribs.length === 0 ? (
               <p className="text-[11.5px] text-muted-foreground">No contributions yet. Be the first!</p>
             ) : (
@@ -127,7 +117,7 @@ export default function GoalCard({ goal, contributions, members, user, symbol, o
                 <div key={c.id} className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-[12px] text-muted-foreground">
                     {nameFor(c.created_by_id)}
-                    {c.note ? ` Â· ${c.note}` : ''}
+                    {c.note ? ` · ${c.note}` : ''}
                   </span>
                   <span className="tnum shrink-0 text-[12px] font-medium">{formatCurrency(c.amount, symbol)}</span>
                 </div>

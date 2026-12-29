@@ -54,8 +54,8 @@ export default function MonthlyTrendChart({ data, symbol = '₹', selectedKey })
   }
 
   return (
-    <ResponsiveContainer width="100%" height={210}>
-      <AreaChart data={data} margin={{ top: 10, right: 10, bottom: 2, left: -10 }}>
+    <ResponsiveContainer className="astra-trend" width="100%" height={210}>
+      <AreaChart data={data} margin={{ top: 10, right: 21, bottom: 2, left: 2 }}>
         <defs>
           <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.34} />
@@ -75,13 +75,13 @@ export default function MonthlyTrendChart({ data, symbol = '₹', selectedKey })
           tickLine={false}
           axisLine={false}
           tickMargin={8}
-          interval={0}
+          interval="preserveStartEnd" minTickGap={6}
         />
         <YAxis
           tick={{ fontSize: 10.5, fill: 'hsl(var(--muted-foreground))' }}
           tickLine={false}
           axisLine={false}
-          width={46}
+          width={58}
           tickFormatter={(v) => `${symbol}${v}`}
           domain={[0, 'auto']}
           allowDataOverflow={false}
@@ -98,9 +98,7 @@ export default function MonthlyTrendChart({ data, symbol = '₹', selectedKey })
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="url(#trendFill)"
-          isAnimationActive
-          animationDuration={800}
-          animationEasing="ease-out"
+          isAnimationActive={false}
           dot={(p) => <TrendDot cx={p.cx} cy={p.cy} payload={p.payload} opacity={p.opacity} selectedKey={selectedKey} />}
           activeDot={{ r: 6, strokeWidth: 3, stroke: 'hsl(var(--card))', fill: 'hsl(var(--primary))' }}
         />

@@ -26,7 +26,7 @@ export default function SheetSelect({ value, onChange, options, placeholder, lab
     <>
       <div className="hidden md:block">
         <Select value={value} onValueChange={onChange} disabled={disabled}>
-          <SelectTrigger id={id}>
+          <SelectTrigger aria-label={label} id={id}>
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
@@ -43,6 +43,7 @@ export default function SheetSelect({ value, onChange, options, placeholder, lab
         <button
           type="button"
           id={id}
+          aria-label={label ? label + ", " + (selected?.label || placeholder) : undefined}
           disabled={disabled}
           onClick={() => setOpen(true)}
           className="flex h-9 w-full items-center justify-between gap-1 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1 text-[11.5px] text-foreground transition-colors focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 md:text-[12.5px]"
