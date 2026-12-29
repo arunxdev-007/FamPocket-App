@@ -8,6 +8,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle state) {
         registerPlugin(GoogleLogin.class);
+        registerPlugin(BetaPackage.class);
         super.onCreate(state);
         // The local debug API runs on HTTP at 10.0.2.2:3002 while Capacitor
         // serves the bundled app from https://localhost. Keep this debug-only

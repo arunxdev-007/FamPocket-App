@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BetaUpdates from './BetaUpdates';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -19,6 +20,7 @@ export function UpdateSettings() {
       }}/>
     </label>
     <Button variant="outline" onClick={()=>window.dispatchEvent(new Event('fp:check-update'))}>Check for updates</Button>
+    <BetaUpdates origin={origin} />
   </div>;
 }
 
