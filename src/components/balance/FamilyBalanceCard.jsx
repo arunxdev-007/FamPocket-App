@@ -1,3 +1,4 @@
+import StatementMark from '../StatementMark';
 import { useRef, useState } from 'react';
 import { Landmark, Banknote, Plus, ArrowLeftRight, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,10 +38,7 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
       </div>
 
       <div className="surface-hero relative overflow-hidden rounded-[24px] p-5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--primary)/.28),transparent_70%)]"
-        />
+        <StatementMark />
         <div className="relative">
           <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/85">
             Total balance
@@ -49,7 +47,7 @@ export default function FamilyBalanceCard({ group, isAdmin = false }) {
             <CountUp value={total} prefix={symbol} decimals={decimals} />
           </p>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="statement-accounts mt-4 grid grid-cols-2 gap-2">
             <div className="rounded-2xl border border-white/[0.07] bg-white/[0.045] px-3 py-2.5">
               <p className="flex items-center gap-1.5 text-[13px] font-medium tracking-normal text-white/85">
                 <Landmark className="h-3 w-3" /> Bank

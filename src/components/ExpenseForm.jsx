@@ -240,15 +240,11 @@ export default function ExpenseForm({ familyGroupId, user, existing, onDone }) {
     <form onSubmit={handleSubmit} aria-busy={saving} className="entry-form space-y-4">
       {/* Amount — the centerpiece of the screen */}
       <div className="surface-hero relative overflow-hidden rounded-[24px] px-5 pb-5 pt-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-primary/25 blur-[64px]"
-        />
         <div className="relative">
           <p className="text-center text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/80">
             Amount
           </p>
-          <div className="mt-2 flex items-center justify-center">
+          <div className="amount-field mt-2 flex items-center justify-center">
             <span className="mr-1 text-[24px] font-semibold text-white/45">{symbol}</span>
             <input
               type="text"

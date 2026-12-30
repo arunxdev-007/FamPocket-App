@@ -17,7 +17,7 @@ const ARROW =
 
 export default function MonthNavigator({ month, onPrev, onNext, onPick }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="month-picker flex items-center gap-1.5">
       <button type="button" onClick={onPrev} aria-label="Previous month" className={ARROW}>
         <ChevronLeft className="h-[18px] w-[18px]" />
       </button>

@@ -25,24 +25,11 @@ const TABS = [
   { value: 'compare', label: 'Comparison' },
 ];
 
-function SmartNudge({ children, tone = 'primary' }) {
+function SpendingNote({ children }) {
   return (
-    <div
-      className={`relative overflow-hidden rounded-[22px] border p-4 ${
-        tone === 'primary'
-          ? 'border-primary/20 bg-[linear-gradient(140deg,hsl(var(--primary)/0.14),hsl(var(--primary)/0.02))]'
-          : 'border-border/70 bg-card'
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-primary/15">
-          <Lightbulb className="h-[18px] w-[18px] text-primary" strokeWidth={2.2} />
-        </div>
-        <div className="min-w-0">
-          <p className="overline text-primary/90">Smart nudge</p>
-          <p className="mt-1 text-[13px] leading-snug text-foreground/90">{children}</p>
-        </div>
-      </div>
+    <div role="note" className="spending-note">
+      <Lightbulb size={17} aria-hidden="true" />
+      <p>{children}</p>
     </div>
   );
 }
@@ -117,9 +104,8 @@ export default function Insights() {
 
   const nudge = useMemo(() => {
     if (expenses.length === 0) return null;
-    const currKey = month;
     const prevKey = shiftMonthKey(month, -1);
-    const curr = expenses.filter((e) => formatMonthKey(e.date) === currKey);
+    const curr = monthExpenses;
     const prev = expenses.filter((e) => formatMonthKey(e.date) === prevKey);
     if (prev.length === 0 || curr.length === 0) return null;
     // find category with biggest increase
@@ -140,14 +126,14 @@ export default function Insights() {
       }
     });
     return best ? `${best.cat} spending is ${best.pct.toFixed(0)}% higher than last month.` : null;
-  }, [expenses, categories, month]);
+  }, [expenses, categories, month, monthExpenses]);
 
   if (isLoading) return <SkeletonPage />;
 
   if (expenses.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Insights" subtitle="Your spending patterns and trends" />
+        <PageHeader title="Insights" subtitle="Spending by month, category and member" />
         <EmptyState icon={Lightbulb} title="No data yet" subtitle="Once you log expenses, charts and trends will appear here." />
       </div>
     );
@@ -155,7 +141,7 @@ export default function Insights() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Insights" subtitle="Your spending patterns and trends" />
+      <PageHeader title="Insights" subtitle="Spending by month, category and member" />
 
       <div className="space-y-3">
         <MonthNavigator month={month} onPrev={() => shift(-1)} onNext={() => shift(1)} onPick={setMonth} />
@@ -183,7 +169,7 @@ export default function Insights() {
         <>
           {tab === 'overview' && (
             <>
-              {nudge && <SmartNudge>{nudge}</SmartNudge>}
+              {nudge && <SpendingNote>{nudge}</SpendingNote>}
 
               {categoryData.length > 0 && (
                 <CategorySplitChart expenses={chartExpenses} data={categoryData} symbol={symbol} monthKey={month} />
@@ -247,7 +233,7 @@ export default function Insights() {
                 </div>
               </Card>
 
-              {nudge && <SmartNudge>{nudge}</SmartNudge>}
+              {nudge && <SpendingNote>{nudge}</SpendingNote>}
             </>
           )}
 

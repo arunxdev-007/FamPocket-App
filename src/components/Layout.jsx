@@ -59,12 +59,7 @@ export default function Layout() {
   const displayName = getDisplayName(user);
 
   return (
-    <div onPointerDown={e=>{
-      const button=e.target.closest('button,a')
-      if(!button||document.documentElement.dataset.quiet==='true')return
-      const b=button.getBoundingClientRect()
-      button.style.setProperty('--shine',(e.clientX-b.left)+'px '+(e.clientY-b.top)+'px')
-    }} className={`astra-shell relative min-h-screen bg-background ${showBottomNav ? 'pb-24 md:pb-0' : ''}`}>
+    <div className={`astra-shell relative min-h-screen bg-background ${showBottomNav ? 'pb-24 md:pb-0' : ''}`}>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[236px] flex-col border-r border-white/[0.05] bg-[hsl(var(--card)/0.55)] px-3.5 py-6 backdrop-blur-xl md:flex">
         <div className="flex items-center gap-2.5 px-2 pb-7">

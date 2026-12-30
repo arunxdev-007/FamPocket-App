@@ -112,9 +112,6 @@
 @media(prefers-reduced-motion:no-preference) and (update:fast) {
   .astra-tabs .dock-selection {transition:transform 270ms cubic-bezier(.2,.85,.25,1)}
   .astra-route {animation:astra-arrive 190ms var(--settle)}
-  .astra-ring .recharts-pie {transform-origin:center;animation:astra-wheel 280ms var(--settle)}
-  .astra-trend .recharts-area {animation:astra-plot 300ms var(--settle)}
-  .astra-bars .recharts-bar-rectangles {transform-origin:bottom;transform-box:fill-box;animation:astra-columns 260ms var(--settle)}
   .astra-target {animation:lock-on 240ms var(--settle)}
   .astra-entries {animation:astra-unfold 180ms var(--settle)}
   .astra-flow {animation:astra-drop 220ms var(--settle)}

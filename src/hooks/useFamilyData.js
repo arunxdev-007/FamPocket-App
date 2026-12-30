@@ -99,6 +99,16 @@ export function useCategories(familyGroupId) {
   });
 }
 
+// React Query gives each immutable data snapshot a new identity on change.
+// A new route can reuse the display order without re-parsing every timestamp.
+// No account or family key is retained, and writes still use the original rows.
+const displayOrder = new WeakMap();
+function newestFirst(rows) {
+  if (!Array.isArray(rows)) return [];
+  if (!displayOrder.has(rows)) displayOrder.set(rows, sortExpensesDesc(rows));
+  return displayOrder.get(rows);
+}
+
 export function useExpenses(familyGroupId) {
   useFamilyEventRefresh(familyGroupId, 'expense', ['expenses', familyGroupId]);
   return useQuery({
@@ -112,7 +122,7 @@ export function useExpenses(familyGroupId) {
     },
     // Always newest â†’ oldest by the expense's own date + logged time, so lists
     // and optimistic inserts never fall back to document order.
-    select: sortExpensesDesc,
+    select: newestFirst,
     enabled: !!familyGroupId,
   });
 }

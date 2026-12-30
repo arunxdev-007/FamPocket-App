@@ -137,7 +137,7 @@ export default function Goals() {
                 </div>
                 <Reservoir pct={overallPct}/>
               </div>
-              <ProgressBar className="mt-3" value={overallPct} tone="success" height="h-2" />
+              <ProgressBar className="mt-3" value={overallPct} tone="primary" height="h-2" />
             </div>
           )}
 

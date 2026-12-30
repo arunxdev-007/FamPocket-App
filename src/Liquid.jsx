@@ -1,3 +1,4 @@
+import StatementMark from './components/StatementMark'
 import {useAuth} from './lib/AuthContext'
 import {useState,useEffect,useLayoutEffect,useRef,useId,createContext,useContext} from 'react'
 import {flushSync} from 'react-dom'
@@ -48,6 +49,15 @@ function PaletteScope({children,scope}){
   root.dataset.quality=mode
   root.dataset.quiet=String(minimal)
  },[tone,dark,mode,minimal,active,glass])
+ useLayoutEffect(()=>{
+  if (minimal) transition.current?.skipTransition?.()
+ },[minimal])
+ useLayoutEffect(()=>{
+  return () => {
+   revision.current++
+   transition.current?.skipTransition?.()
+  }
+ },[])
  function choose(id,e,value){
   const version=++revision.current
   transition.current?.skipTransition?.()
@@ -59,11 +69,13 @@ function PaletteScope({children,scope}){
    change(localOnly);store(scope+'liquid-palette',localOnly)
    if(themes.some(t=>t.id===id))setTheme(id)
   }
-  if(mode!=='Ultra'||!document.startViewTransition||minimal||!e){commit();return}
+  if(mode!=='Ultra'||!document.startViewTransition||minimal||!e||document.hidden||matchMedia('(update:slow)').matches){commit();return}
   const b=e.currentTarget.getBoundingClientRect()
   root.style.setProperty('--origin',(b.x+b.width/2)+'px '+(b.y+b.height/2)+'px')
   transition.current=document.startViewTransition(()=>flushSync(commit))
-  transition.current.ready.catch(()=>{})
+  const running=transition.current
+  running.ready.catch(()=>{})
+  running.finished.finally(()=>{if(transition.current===running)transition.current=null}).catch(()=>{})
  }
  return <Context.Provider value={{active,tone,choose,mode,setMode,reduce,dark,glass,setFinish}}><MotionConfig reducedMotion={minimal?'always':'user'}>{children}{saved&&<div role="status" className="saved"><Check size={17}/>{saved}</div>}</MotionConfig></Context.Provider>
 }
@@ -77,9 +89,8 @@ export function Picker(){
  <div className="prism-grid">{palettes.map(([id,name])=>{
   const p=palette(id,tone,dark)
   return <button key={id} aria-pressed={active===id} type="button" onClick={e=>choose(id,e)}
-   onPointerMove={e=>{if(quiet())return;const b=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--shine',(e.clientX-b.left)+'px '+(e.clientY-b.top)+'px')}}
    style={{'--sample':p.bg,'--paper':p.card,'--tone':p.primary,'--a':p.hero,'--b':p.end,'--line':p.tint}}>
-   <span className="mini" aria-hidden="true"><i/><i/><i/></span>
+   <span className="mini" aria-hidden="true"><i><StatementMark/></i><i/><i/></span>
    <span>{name}{active===id&&<Check size={15}/>}</span>
   </button>
  })}</div>
@@ -92,27 +103,44 @@ export function Quality(){
  return <div className="quality">{modes.map((m,i)=><button key={m} aria-pressed={m===mode} onClick={()=>{store('liquid-mode',m);setMode(m)}}><div>{m}<small>{['Light glass and short transitions','Extra depth on touch and hover','Solid surfaces and minimal motion','No decorative movement'][i]}</small></div>{mode===m&&<Check size={18}/>}</button>)}{reduce&&<p>System reduced motion is active.</p>}</div>
 }
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+const money=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 export function Spending({label,total,symbol,share,delta,sparkValues:v,month}){
  const [index,set]=useState(5),[more,expand]=useState(false)
  const id=useId().replaceAll(':','')
+ const pointer=useRef(null)
  const max=Math.max(1,...v)
  const pts=v.map((value,i)=>[12+55*i,90-74*value/max])
  const names=v.map((_,i)=>{const k=shiftMonthKey(month,i-5);return months[Number(k.slice(5))-1]+' '+k.slice(0,4)})
  const line=pts.map(([x,y],i)=>i?'C'+(x-29)+' '+pts[i-1][1]+' '+(x-26)+' '+y+' '+x+' '+y:'M'+x+' '+y).join(' ')
- function inspect(e){const rect=e.currentTarget.getBoundingClientRect();set(Math.max(0,Math.min(5,Math.round(((e.clientX-rect.left)*299/rect.width-12)/55))))}
+ function inspect(e) {
+  const track=pointer.current
+  if (!track || track.id!==e.pointerId) return
+  const x=(e.clientX-track.left)*299/track.width
+  const next=Math.max(0,Math.min(5,Math.round((x-12)/55)))
+  if (track.last!==next) {track.last=next;set(next)}
+ }
  const amount=formatCurrency(v[index],symbol)
+ const [units, fraction]=money.format(index===5?total:v[index]).split('.')
  return <section className="spending-pocket mint-hero">
+  <StatementMark/>
   <div className="readout"><span>{index===5?label:names[index]+' spend'}</span><button aria-label="Spending details" aria-expanded={more} onClick={()=>expand(!more)}><ChevronDown size={18}/></button></div>
-  <strong className="amount-xl" key={index+amount}>{symbol}{Number(index===5?total:v[index]).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong>
+  <strong className="amount-xl"><span>{symbol}</span>{units}<span>.{fraction}</span></strong>
   <div className="comparative">{index===5?(delta==null?'No spend last month':Math.abs(delta).toFixed(0)+'% '+(delta>0?'more':delta<0?'less':'change')+' than last month'):<button onClick={()=>set(5)}>Back to {names[5]}</button>}<span>{index===5&&share}</span></div>
   <div className="trace" role="slider" aria-label="Inspect six months of spending" aria-valuemin={0} aria-valuemax={5} aria-valuenow={index} aria-valuetext={names[index]+' '+amount} tabIndex={0}
-    onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);inspect(e)}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))inspect(e)}}
+    onPointerDown={e=>{
+      if(!e.isPrimary || e.button!==0)return
+      const {width,left}=e.currentTarget.getBoundingClientRect()
+      pointer.current={width,left,id:e.pointerId}
+      e.currentTarget.setPointerCapture(e.pointerId)
+      inspect(e)
+    }} onPointerMove={inspect} onLostPointerCapture={()=>{pointer.current=null}}
     onKeyDown={e=>{const i={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:5}[e.key];if(i!=null){e.preventDefault();set(Math.max(0,Math.min(5,i)))}}}>
    <svg viewBox="0 0 299 106" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".26"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
     {[16,53,90].map(y=><path key={y} d={'M12 '+y+'h275'} stroke="currentColor" opacity=".18" strokeDasharray="2 4"/>)}
     <path d={line+' V102 H12Z'} fill={'url(#'+id+')'}/>
     <path className="stroke" d={line} pathLength="1" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"/>
+    <circle className="probe" cx={pts[index][0]} cy={pts[index][1]} r="10" fill="currentColor" opacity=".16"/>
     <path d={'M'+pts[index][0]+' 9V94'} stroke="currentColor" opacity=".48" strokeDasharray="3 3"/>
     {pts.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i===index?5:2} stroke="currentColor" strokeWidth="2" fill={i===index?'hsl(var(--hero))':'currentColor'}/>)}
    </svg>
@@ -125,7 +153,7 @@ export function Accounts({group,symbol}){
  const [mask,hide]=useState(false),[open,pick]=useState('')
  const nav=useNavigate()
  return <section className="accounts"><header><span>Balances</span><button onClick={()=>hide(!mask)} aria-label={mask?'Show balances':'Hide balances'}>{mask?<EyeOff size={17}/>:<Eye size={17}/>}</button></header>
- <div>{[['Bank',group?.bank_balance,Landmark],['Cash',group?.cash_balance,Banknote]].map(([name,value,Icon])=><button key={name} aria-expanded={name===open} onClick={()=>pick(open===name?'':name)}><Icon size={18}/><span>{name}</span><b key={String(value)}>{mask?'••••':symbol+Number(value||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></button>)}</div>
+ <div>{[['Bank',group?.bank_balance,Landmark],['Cash',group?.cash_balance,Banknote]].map(([name,value,Icon])=><button key={name} aria-expanded={name===open} onClick={()=>pick(open===name?'':name)}><Icon size={18}/><span>{name}</span><b key={String(value)}>{mask?'••••':symbol+money.format(value||0)}</b></button>)}</div>
  {open&&<div className="fold accountInfo"><span>{open} · Shared family balance</span><button onClick={()=>nav('/family')}>Family <ArrowUpRight size={16}/></button></div>}</section>
 }
 export function Reservoir({pct}){

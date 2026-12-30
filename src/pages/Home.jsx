@@ -16,13 +16,13 @@ import { applyExpenseFilters, hasActiveFilters, monthDateBounds, EMPTY_FILTERS }
 import ExpenseFilterBar from '@/components/ExpenseFilterBar';
 
 import { exportExpensesCsv } from '@/lib/exportExpensesCsv';
-import { monthFullLabel, shiftMonthKey } from '@/lib/format';
+import { spendingWindow } from '@/lib/spendingWindow';
+import { monthFullLabel } from '@/lib/format';
 import {
   useCurrentUser, useFamilyGroup, useFamilyMembers, useCategories, useExpenses, useRefreshFamily, useCategoryBudgets,
 } from '@/hooks/useFamilyData';
 import CategoryBudgetsCard from '@/components/budgets/CategoryBudgetsCard';
 import { limitMapForMonth } from '@/lib/categoryBudget';
-import { formatCurrency, inMonth } from '@/lib/format';
 import { useMonthParam } from '@/hooks/useMonthParam';
 import MonthNavigator from '@/components/MonthNavigator';
 import AiInsights from '@/components/ai/AiInsights';
@@ -90,14 +90,17 @@ export default function Home() {
 
   const symbol = group?.currency_symbol || '₹';
 
-  const monthExpenses = useMemo(() => expenses.filter((e) => inMonth(e.date, month)), [expenses, month]);
-
-  // Scope expenses to the selected tab: "mine" = only the authenticated user's
-  // expenses (matched by the platform-set created_by_id), "family" = all family expenses.
-  const scopedExpenses = useMemo(
-    () => (view === 'mine' ? monthExpenses.filter((e) => e.created_by_id === user?.id) : monthExpenses),
-    [monthExpenses, view, user]
+  const userId = user?.id;
+  const windowTotals = useMemo(
+    () => spendingWindow(expenses, month, userId),
+    [expenses, month, userId]
   );
+  const { family, mine, byMember } = windowTotals;
+  const scopedExpenses = view === 'mine' ? windowTotals.personal : windowTotals.rows;
+  const sparkValues = view === 'mine' ? mine : family;
+  const familyTotal = family[5], myTotal = mine[5];
+  const scopedTotal = sparkValues[5], previous = sparkValues[4];
+  const delta = previous > 0 ? ((scopedTotal - previous) / previous) * 100 : null;
   const searching = isSearching(search);
   const filtersActive = hasActiveFilters(filters);
   const dateBounds = useMemo(() => monthDateBounds(month), [month]);
@@ -121,41 +124,6 @@ export default function Home() {
     setFilters((f) => (f.from || f.to ? { ...f, from: '', to: '' } : f));
   }, [month]);
 
-  const familyTotal = useMemo(
-    () => monthExpenses.reduce((s, e) => s + e.amount, 0),
-    [monthExpenses]
-  );
-  const myTotal = useMemo(
-    () => monthExpenses.filter((e) => e.created_by_id === user?.id).reduce((s, e) => s + e.amount, 0),
-    [monthExpenses, user]
-  );
-  const scopedTotal = useMemo(
-    () => scopedExpenses.reduce((s, e) => s + e.amount, 0),
-    [scopedExpenses]
-  );
-
-  // Previous month, same scope — powers the "vs last month" delta.
-  const prevScopedTotal = useMemo(() => {
-    const prevMonth = shiftMonthKey(month, -1);
-    const list = expenses.filter((e) => inMonth(e.date, prevMonth));
-    const scoped = view === 'mine' ? list.filter((e) => e.created_by_id === user?.id) : list;
-    return scoped.reduce((s, e) => s + e.amount, 0);
-  }, [expenses, month, view, user]);
-
-  const delta = prevScopedTotal > 0 ? ((scopedTotal - prevScopedTotal) / prevScopedTotal) * 100 : null;
-
-  // Six-month trailing spend for the hero sparkline (same scope as the tab).
-  const sparkValues = useMemo(() => {
-    const out = [];
-    for (let i = 5; i >= 0; i--) {
-      const key = shiftMonthKey(month, -i);
-      const list = expenses.filter((e) => inMonth(e.date, key));
-      const scoped = view === 'mine' ? list.filter((e) => e.created_by_id === user?.id) : list;
-      out.push(scoped.reduce((s, e) => s + e.amount, 0));
-    }
-    return out;
-  }, [expenses, month, view, user]);
-
   const budgetLimits = useMemo(
     () => limitMapForMonth(budgets, categories, month),
     [budgets, categories, month]
@@ -175,9 +143,9 @@ export default function Home() {
   const memberTotals = useMemo(() => {
     return members.map((m) => ({
       ...m,
-      total: monthExpenses.filter((e) => e.created_by_id === m.user_id).reduce((s, e) => s + e.amount, 0),
+      total: byMember.get(m.user_id) ?? 0,
     }));
-  }, [members, monthExpenses]);
+  }, [members, byMember]);
 
   const loading = groupLoading || membersLoading || expensesLoading;
 
@@ -232,7 +200,7 @@ export default function Home() {
           total={scopedTotal}
           symbol={symbol}
           delta={delta}
-          share={view !== 'mine' ? `Your share ${formatCurrency(myTotal, symbol)}` : null}
+          share={view !== 'mine' ? `Your share ${symbol}${myTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : null}
           sparkValues={sparkValues}
         />
       </div>

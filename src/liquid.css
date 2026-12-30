@@ -1,5 +1,5 @@
 /* Liquid Motion | depth belongs to controls. Amounts and history use solid ink. */
-:root{--unit:4px;--curve:cubic-bezier(.2,.8,.16,1);--spring:cubic-bezier(.21,.94,.32,1.12);--rim:inset 0 1px 0 #ffffff2b;--elev:0 12px 32px -18px #0005;--font-body:'Manrope Variable',system-ui,sans-serif}
+:root{--unit:4px;--curve:cubic-bezier(.2,.8,.16,1);--spring:cubic-bezier(.21,.94,.32,1.12);--rim:inset 0 1px 0 #ffffff2b;--elev:0 12px 32px -18px #0005;--font-body:'DM Sans Variable',system-ui,sans-serif}
 :root.dark{--elev:0 14px 28px -16px #0009;--rim:inset 0 1px 0 #ffffff1a}
 body,.astra-shell{background:hsl(var(--background));color:hsl(var(--foreground));font-family:var(--font-body);font-variant-numeric:tabular-nums}
 a,a:hover,.astra-shell a{text-decoration:none}
@@ -19,10 +19,7 @@ button,a{touch-action:manipulation}
 .astra-shell [role=tablist]{background:hsl(var(--muted)/.72);padding:4px;border:0;border-radius:16px;box-shadow:inset 0 1px 2px #0001;gap:2px}
 .astra-shell [role=tab]{font-size:.78rem;min-height:39px;border-radius:12px;color:hsl(var(--muted-foreground))}
 .astra-shell [role=tab][aria-selected=true]{color:hsl(var(--foreground));font-weight:760}
-.astra-shell [role=tab][aria-selected=true]>span.absolute{background:hsl(var(--primary)/.18);border:1px solid hsl(var(--primary)/.2);box-shadow:var(--rim)}
 .astra-shell .entry-form [role=tab]{padding-inline:3px;font-size:.72rem;min-height:44px}
-.astra-shell .entry-form [role=tab][aria-selected=true]{color:hsl(var(--primary-foreground))}
-.astra-shell .entry-form [role=tab][aria-selected=true]>span.absolute{background:hsl(var(--primary))}
 .astra-shell .spending-pocket.mint-hero{position:relative;padding:18px 18px 16px;border-radius:24px;background:linear-gradient(117deg,hsl(var(--tint)/.10),transparent 72%),hsl(var(--hero));color:#f4f7f5;box-shadow:var(--rim);isolation:isolate;--primary:var(--tint)}
 .dark .astra-shell .spending-pocket.mint-hero{background:linear-gradient(111deg,hsl(var(--tint)/.062),transparent 75%),hsl(var(--card))}
 .spending-pocket.mint-hero::before,.spending-pocket.mint-hero::after{content:none}
@@ -54,20 +51,30 @@ button,a{touch-action:manipulation}
 .accountInfo button{display:flex;align-items:center;gap:5px;min-height:44px}
 .astra-shell .day{font-size:.74rem;color:hsl(var(--muted-foreground));font-weight:700;padding:14px 8px 4px}
 .astra-row{border-radius:6px;border-bottom:1px solid hsl(var(--border)/.55)}
-.astra-shell .pocket-dock{--glass:hsl(var(--card)/.88);padding:7px;border-radius:40px;border:1px solid hsl(var(--primary)/.14);background:var(--glass);box-shadow:var(--rim),var(--elev),0 3px 8px #0001;gap:5px;transition:padding .25s var(--curve)}
-.astra-shell .pocket-dock.compact{padding-block:4px}
+.astra-shell .pocket-dock{--glass:hsl(var(--card)/.88);padding:7px;border-radius:40px;border:1px solid hsl(var(--primary)/.14);background:var(--glass);box-shadow:var(--rim),var(--elev),0 3px 8px #0001;gap:5px}
+/* Let the compositor track scroll. No forced scrollY read when returning
+   from a sheet. Unsupported and quiet clients keep the safe resting inset. */
+@supports (animation-timeline:scroll(root block)) and (animation-range:100px 200px) {
+ @media(max-width:767px) and (prefers-reduced-motion:no-preference) and (update:fast) {
+  :root:not([data-quiet=true]) .astra-shell .pocket-dock {
+   animation:dock-inset linear both;
+   animation-timeline:scroll(root block);
+   animation-range:100px 200px
+  }
+ }
+}
+@keyframes dock-inset {from{translate:0 0}to{translate:0 4px}}
 .astra-tabs{touch-action:pan-y;user-select:none}
 .astra-shell .pocket-dock a{height:55px;gap:4px;font-size:.65rem;letter-spacing:0;font-weight:640;min-width:0}
-.pocket-dock.compact a{height:49px}
+
 .astra-shell .pocket-dock a.current{color:hsl(var(--primary));font-weight:780}
-.astra-shell .astra-tabs .dock-selection{background:linear-gradient(155deg,hsl(var(--primary)/.22),hsl(var(--primary)/.07));border-radius:30px;box-shadow:inset 0 1px 1px #ffffff52,inset 0 -1px 1px hsl(var(--primary)/.22);transform:translateX(calc(100% * var(--drag,var(--slot))));transition:transform .31s var(--spring),scale .21s var(--curve)}
-.astra-tabs.tracking .dock-selection{transition:none!important;scale:1.1 .92}
+.astra-shell .astra-tabs .dock-selection{background:linear-gradient(155deg,hsl(var(--primary)/.22),hsl(var(--primary)/.07));border-radius:30px;box-shadow:inset 0 1px 1px #ffffff52,inset 0 -1px 1px hsl(var(--primary)/.22);transform:translateX(calc(100% * var(--drag,var(--slot))));transition:transform .31s var(--dock-curve)}
+.astra-tabs.tracking .dock-selection{transition:none!important}
 .dock-selection:before{display:none}
 .astra-shell .pocket-dock .astra-add{border-radius:50%;width:51px;height:51px;flex-shrink:0;margin:0;background-color:hsl(var(--primary));box-shadow:inset 0 1px 1px #ffffffa6,0 4px 10px #0002}
 .astra-shell .pocket-dock .astra-add:active{scale:.9;border-radius:35%}
-.astra-shell :is(button,a):active:not(:disabled){background-image:radial-gradient(circle at var(--shine,center),hsl(var(--primary)/.2),transparent 68%)}
-.astra-shell .entry-sheet{padding:0 0 32px}
-.entry-sheet .grip{display:block;height:30px;width:72px;margin:0 auto -16px;touch-action:none}
+.astra-shell .entry-sheet{padding:0 0 40px}
+.entry-sheet .grip{display:block;height:44px;width:76px;margin:0 auto -16px;touch-action:none}
 .grip:after{content:"";display:block;height:4px;border-radius:4px;width:38px;background:hsl(var(--muted-foreground)/.56);margin:auto}
 .entry-sheet[data-full=true] .grip:after{width:60px}
 .entry-form [data-category]{min-height:76px;padding:8px 2px;min-width:0;border-radius:14px}
@@ -77,8 +84,8 @@ button,a{touch-action:manipulation}
 .entry-form input[inputmode=decimal]::placeholder{color:#ffffffcf}
 .saved{position:fixed;top:calc(env(safe-area-inset-top) + 12px);z-index:100;left:50%;translate:-50% 0;display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:40px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));box-shadow:var(--elev);font-size:.83rem;font-weight:700;pointer-events:none;white-space:nowrap}
 @media(max-width:767px){
- .astra-route:has(.entry-sheet){background:hsl(var(--muted)/.4);margin-inline:-14px;border-radius:28px 28px 0 0;padding:0 14px;margin-top:20px;box-shadow:var(--rim)}
- .astra-route:has(.entry-sheet[data-full=true]){margin-top:0;border-radius:0;background:transparent}
+
+
  .astra-shell .pocket-dock{width:min(550px,calc(100% - 20px));bottom:calc(10px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
 }
 @media(max-width:359px){
@@ -120,16 +127,15 @@ button,a{touch-action:manipulation}
 .custom-color,.quality button{width:100%;min-height:60px;font-size:.86rem;font-weight:650;text-align:left;padding:6px 0}
 .custom-color input{height:36px;width:48px;background:none}
 .quality button[aria-pressed=true]{color:hsl(var(--primary))}
-@supports(backdrop-filter:blur(1px)){.astra-shell .pocket-dock{backdrop-filter:blur(12px) saturate(130%)}[data-quality=Ultra] .astra-shell .pocket-dock{backdrop-filter:blur(18px) saturate(140%)}}
 @supports not (backdrop-filter:blur(1px)){.astra-shell .pocket-dock{background:hsl(var(--card))}}
 @media(prefers-reduced-motion:no-preference) and (update:fast){
- .trace .stroke{animation:draw .58s var(--curve)}
- .mint-hero .amount-xl,.accounts b{animation:ink .2s ease-out}
+ .trace{animation:arrive .32s var(--curve)}
+ .accounts b{animation:ink .2s ease-out}
  .fold,.saved{animation:arrive .32s var(--curve)}
- .astra-route{animation-duration:.26s}
- .astra-route:has(.entry-sheet){animation:entry .34s var(--curve);transform-origin:88% 98%}
+ .astra-route{animation-duration:.22s}
+ .astra-route[data-entry=true]{animation:entry .32s var(--curve);transform-origin:88% min(90vh,100%)}
  .astra-dialog[data-state=open]{animation-duration:.32s}
- .astra-ring .recharts-pie,.astra-trend .recharts-area,.astra-bars .recharts-bar-rectangles{animation-duration:.52s}
+
  .saved svg,.reservoir .ringProgress{animation:mark .6s var(--curve)}
  .astra-shell .current svg>* , [data-category][aria-pressed=true] svg>*{transform-box:fill-box;transform-origin:center}
  [data-tab=Home].current svg path:last-child,[data-category=Home][aria-pressed=true] svg path:last-child{animation:roof .24s var(--curve)}
@@ -143,12 +149,9 @@ button,a{touch-action:manipulation}
  [data-category=Package][aria-pressed=true] svg{animation:gather .27s ease-out}
  .home-stack button:active .lucide-file-text,.home-stack button:active .lucide-sheet{translate:0 -3px}
  .accounts button[aria-expanded=true] svg{animation:roof .28s var(--spring)}
- [data-quality=Ultra] .mint-hero{transition:transform .32s var(--curve)}
- [data-quality=Ultra] .mint-hero:active{transform:perspective(850px) rotateX(1.8deg)}
  ::view-transition-old(root){animation:none}
  ::view-transition-new(root){animation:expandColor .46s var(--curve)}
 }
-@keyframes draw{from{stroke-dasharray:0 1}to{stroke-dasharray:1 1}}
 @keyframes mark{from{opacity:.4;scale:.94}}
 @keyframes arrive{from{opacity:.7;transform:translateY(6px)}}
 @keyframes entry{from{opacity:.6;transform:translateY(32px) scale(.975)}}
@@ -161,9 +164,6 @@ button,a{touch-action:manipulation}
 :root[data-quiet=true] .astra-shell .pocket-dock{background:hsl(var(--card))}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active),(update:slow){.astra-shell .pocket-dock{backdrop-filter:none;background:hsl(var(--card))}}
 .more-rows{width:100%;padding:16px 0;font-weight:600;font-size:.88rem;color:hsl(var(--primary))}
-@media(prefers-reduced-motion:no-preference){
- :root:not([data-quiet=true]) .astra-route:has(.entry-sheet){translate:0 var(--pull,0px);transition:translate .12s ease-out,margin-top .28s var(--curve)}
-}
 .astra-shell .entry-form input.amount-xl[aria-label]{font-size:clamp(1.85rem,9vw,2.75rem)!important;min-width:0;line-height:1.3;caret-color:hsl(var(--tint))}
 .entry-form .category-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.6rem),1fr))}
 .entry-form .category-grid button{min-width:0;padding:8px 3px}

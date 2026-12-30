@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useId, useRef, useLayoutEffect } from 'react';
-import { PieChart, Pie, Cell, Sector, ResponsiveContainer } from 'recharts';
+import './insightsCharts.css';
 import { Card } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/format';
 
@@ -7,9 +7,46 @@ import { formatCurrency } from '@/lib/format';
 // the card stays compact when a family has many categories.
 const LEGEND_PREVIEW = 6;
 
-// Custom active sector: same geometry, slightly larger outer radius.
-function renderActiveShape(props) {
-  return <Sector {...props} outerRadius={(props.outerRadius || 0) + 7} cornerRadius={6} />;
+function colorFor(entry, i) {
+  return i < 2 ? `hsl(var(--chart-${i + 1}))` : entry.color || 'hsl(var(--chart-3))';
+}
+
+// Use the same percentages for the arc and legend. The wider transparent stroke
+// is a stationary hit target so lifting a segment cannot retrigger pointer entry.
+function SpendingRing({ data, total, active, select, preview }) {
+  const arcs = useMemo(() => {
+    let start = 0;
+    return data.map((entry, i) => {
+      const percent = entry.value / total * 100;
+      const offset = -start;
+      start += percent;
+      return {
+        id: entry.id,
+        stroke: colorFor(entry, i),
+        geometry: {
+          cx: 96, cy: 96, r: 68, fill: 'none', pathLength: 100,
+          strokeDasharray: percent + ' 100', strokeDashoffset: offset,
+        },
+      };
+    });
+  }, [data, total]);
+
+  return (
+    <svg viewBox="0 0 192 192" className="astra-ring" onPointerLeave={() => preview(null)}>
+      <g transform="rotate(-90 96 96)">
+        {arcs.map(({ id, stroke, geometry }, i) => (
+          <circle key={id} {...geometry} stroke={stroke} strokeWidth={24}
+            className="ring-slice" data-active={active === i}
+            opacity={active == null || active === i ? 1 : 0.38} />
+        ))}
+        {arcs.map(({ id, geometry }, i) => (
+          <circle key={id} {...geometry} stroke="transparent" strokeWidth={44}
+            className="recharts-sector cursor-pointer" onClick={event => select(event, i)}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') preview(i); }} />
+        ))}
+      </g>
+    </svg>
+  );
 }
 
 export default function CategorySplitChart({ expenses=[], data, symbol = '₹', monthKey }) {
@@ -107,37 +144,8 @@ export default function CategorySplitChart({ expenses=[], data, symbol = '₹', 
       <p className="mt-0.5 text-[11px] text-muted-foreground">Select a category to see its transactions</p>
       <div className="mt-3 flex flex-col items-center gap-5 md:flex-row">
         <div aria-hidden="true" className="w-48 h-48 relative shrink-0">
-          <ResponsiveContainer className="astra-ring" width="100%" height="100%">
-            <PieChart accessibilityLayer={false}>
-              <Pie rootTabIndex={-1}
-                data={data}
-                dataKey="value"
-                nameKey="name"
-                innerRadius={56}
-                outerRadius={80}
-                paddingAngle={2}
-                cornerRadius={6}
-                stroke="none"
-                startAngle={90}
-                endAngle={-270}
-                isAnimationActive={false}
-                activeIndex={activeIndex != null ? [activeIndex] : undefined}
-                activeShape={renderActiveShape}
-                onClick={handleSegmentClick}
-                onMouseEnter={(_, i, event) => { if (window.matchMedia('(hover: hover)').matches && !category) setHover(i); }}
-                onMouseLeave={() => setHover(null)}
-              >
-                {data.map((entry, i) => (
-                  <Cell
-                    key={entry.id}
-                    fill={i===0?'hsl(var(--chart-1))':i===1?'hsl(var(--chart-2))':entry.color}
-                    fillOpacity={activeIndex == null ? 1 : i === activeIndex ? 1 : 0.3}
-                    style={{ transition: 'fill-opacity 250ms ease-out' }}
-                  />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
+          <SpendingRing data={data} total={total} active={activeIndex}
+            select={handleSegmentClick} preview={setHover} />
 
           {/* Center total / active category */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
@@ -164,6 +172,10 @@ export default function CategorySplitChart({ expenses=[], data, symbol = '₹', 
               <li key={c.id}>
                 <button type="button" aria-pressed={selected === i}
                 aria-expanded={selected === i} aria-controls={panelId}
+                onPointerEnter={event => { if (event.pointerType === 'mouse' && !category) setHover(i); }}
+                onPointerLeave={() => setHover(null)}
+                onFocus={() => { if (!category) setHover(i); }}
+                onBlur={() => setHover(null)}
                 onClick={event => handleSegmentClick(event, i)}
                 className={`flex min-h-11 w-full text-left cursor-pointer select-none items-center gap-2 rounded-xl px-2 py-1.5 text-[12.5px] transition-colors ${
                   isActive ? 'bg-muted' : 'hover:bg-muted/60'
@@ -171,7 +183,7 @@ export default function CategorySplitChart({ expenses=[], data, symbol = '₹', 
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0 transition-opacity"
-                  style={{ backgroundColor:i===0?'hsl(var(--chart-1))':i===1?'hsl(var(--chart-2))':c.color, opacity: activeIndex == null || isActive ? 1 : 0.4 }}
+                  style={{ backgroundColor:colorFor(c, i), opacity: activeIndex == null || isActive ? 1 : 0.4 }}
                 />
                 <span className="flex-1 truncate">{c.name}</span>
                 <span className="font-medium tabular-nums">{formatCurrency(c.value, symbol)}</span>

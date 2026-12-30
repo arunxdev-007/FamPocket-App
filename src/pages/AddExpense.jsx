@@ -13,19 +13,42 @@ export default function AddExpense() {
   const { data: expenses = [] } = useExpenses(user?.family_group_id);
   const existing = id ? expenses.find((e) => e.id === id) : null;
 
+  // Movement stays on the sheet. A cancellation returns to the last detent
+  // without submitting, dismissing or remounting the form.
+  function grab(e) {
+    if (!e.isPrimary || e.button !== 0) return
+    const sheet=e.currentTarget.parentElement
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const origin=Number.parseFloat((getComputedStyle(sheet).translate || '').split(' ')[1]) || 0
+    start.current={id:e.pointerId, y:e.clientY, time:e.timeStamp, origin, sheet}
+  }
+  function pull(e) {
+    const d=start.current
+    if (!d || e.pointerId!==d.id || document.documentElement.dataset.quiet==='true') return
+    const y=d.origin + e.clientY - d.y
+    const offset=y<0 ? y*.22 : y>36 ? 36+(y-36)*.22 : y
+    d.sheet.style.transition='none'
+    d.sheet.style.translate='0 '+Math.max(-12,Math.min(54,offset))+'px'
+  }
+  function settle(e) {
+    const d=start.current
+    if (!d || d.id!==e.pointerId) return
+    start.current=null
+    d.sheet.style.removeProperty('transition')
+    d.sheet.style.removeProperty('translate')
+    if (e.type!=='pointerup') return
+    const dy=e.clientY-d.y
+    const speed=Math.abs(dy)/Math.max(1,e.timeStamp-d.time)
+    if (Math.abs(dy)<6) setFull(v=>!v)
+    else if (Math.abs(dy)>18 || speed>.4) setFull(dy<0)
+  }
+
   if (user?.family_role === 'viewer') return <p role="status">Your family access is read-only.</p>;
   return (
     <div className="entry-sheet space-y-4" data-full={full}>
-      <button className="grip" aria-label="Expand expense sheet" aria-pressed={full} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);start.current=[e.clientY,e.timeStamp]}}
-        onPointerMove={e=>{if(start.current)e.currentTarget.closest('.astra-route')?.style.setProperty('--pull',Math.max(-20,Math.min(44,(e.clientY-start.current[0])*.55))+'px')}}
-        onPointerCancel={e=>{start.current=null;e.currentTarget.closest('.astra-route')?.style.removeProperty('--pull')}}
-        onPointerUp={e=>{
-          if(!start.current)return
-          const dy=e.clientY-start.current[0],dt=Math.max(1,e.timeStamp-start.current[1])
-          start.current=null
-          e.currentTarget.closest('.astra-route')?.style.removeProperty('--pull')
-          setFull(Math.abs(dy)>24||Math.abs(dy)>7&&Math.abs(dy/dt)>.4?dy<0:!full)
-        }}
+      <button className="grip" aria-label="Expand expense sheet" aria-pressed={full}
+        onPointerDown={grab} onPointerMove={pull} onPointerCancel={settle}
+        onPointerUp={settle} onLostPointerCapture={settle}
         onClick={e=>{if(!e.detail)setFull(v=>!v)}}/>
       <div className="flex items-center gap-3 pt-1">
         <button

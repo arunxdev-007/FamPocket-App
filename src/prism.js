@@ -1,14 +1,17 @@
 // The same ordered tokens drive the settings miniatures and the app.
-export const presets = [["glass","Liquid Glass","B9ECFF","0D162D","1C2A46","DCE9FA","F6FAFF","203B72","55338C","75EBD4","174581"],
-["default","Astra Mint","A6E9C1","0B1110","192421","E3F1E9","F8FFFB","12392D","195044","A8D5EF","155338"],
-["ocean","Ocean","8CC8F5","041D2C","0E3349","D8EFF8","F2FCFF","033B63","075072","60EBD8","075279"],
-["purple","Amethyst","C5B3F5","1A102B","302248","EDE4FC","FDF9FF","352169","613777","F6BEDF","5A348C"],
-["sunset","Sunset","F5BE82","241410","40251D","FAE9D9","FFFAF2","692D21","853B28","FF989A","81361D"],
-["titanium","Titanium","D1D5DB","1A2027","303944","E3E8EF","F6F8FC","253849","414B5F","9DCDFB","334155"],
-["rose","Rose Quartz","F1B7CF","260F1F","412033","FBE3EC","FFF7FB","611F41","822D50","FFD6A0","812951"],
-["obsidian","Obsidian","F5F5F5","000000","171717","ECECEC","FFFFFF","101010","242424","BEBEBE","222222"],
-["forest","Forest","C1E583","131E0B","25371B","E7F0D6","FAFFF2","243F12","3E551E","FAD298","3D5619"],
-["midnight","Midnight","98AFFC","0A0C22","1F2348","E3E5FF","F7F7FF","181E58","293B84","A199FF","303F94"]]
+// Accent, night canvas/paper, day canvas/paper, statement pair, complement, day ink.
+export const presets = [
+  ["glass","Liquid Glass","B7E6FF","0C1420","192534","E7EFF5","F9FCFF","142D45","343C63","9CE2D1","1A507B"],
+  ["default","Astra Mint","A6E9C1","0B1110","192421","EAF2ED","FBFEFC","10372C","194C42","ACDCE4","12533F"],
+  ["ocean","Ocean","94D7FF","061B27","102E3F","E2F1F7","F7FCFF","033351","065476","72DFCE","09547E"],
+  ["purple","Amethyst","D0BEFF","191428","2C2240","F0EBF8","FDFBFF","34245C","54366D","FFBDDB","59398D"],
+  ["sunset","Sunset","FFC28B","211613","38251F","F8EDE0","FFF9F0","51271B","80392C","F39C94","893B1C"],
+  ["titanium","Titanium","D2DAE2","191E23","2C343B","E9EDF0","FBFCFD","22313C","3A464F","9DCDFB","334155"],
+  ["rose","Rose Quartz","F4C0D3","21121B","3A202D","F8E9EF","FFFAFC","531E36","722849","FFD6A0","812951"],
+  ["obsidian","Obsidian","F2F2F0","000000","141414","EEEEED","FFFFFF","0E0E0E","202020","BEBEBE","222222"],
+  ["forest","Forest","C6E79E","101B0F","23351E","EDF2E0","FBFEF4","213C19","375331","F1D391","34551E"],
+  ["midnight","Midnight","ADBCFF","090E22","1B2341","E9ECFA","FAFAFF","141C46","253875","B4A4F8","303D8C"]
+]
 const mix=(a,b,t)=>'#'+a.slice(1).match(/../g).map((c,i)=>Math.round(parseInt(c,16)*(1-t)+parseInt(b.slice(1+2*i,3+2*i),16)*t).toString(16).padStart(2,'0')).join('')
 export function palette(id,tone,dark){
  const p=presets.find(x=>x[0]===id)||presets[1]
@@ -22,8 +25,8 @@ export function palette(id,tone,dark){
  const primary=dark?tint:custom?blend('#050913',.32):deep
  return {bg,card,hero,end:custom?blend('#171924',.27):end,tint,primary,second:custom?blend('#ffffff',.24):alt,
   ink:dark?mix(card,'#ffffff',.96):mix(hero,'#070A12',.69),
-  dim:dark?mix(card,'#ffffff',.72):mix(hero,'#494D56',.66),
-  muted:mix(card,primary,dark?.09:.10),edge:mix(card,primary,.2)}
+  dim:dark?mix(card,'#ffffff',.76):mix(hero,'#474A52',.66),
+  muted:mix(card,primary,dark?.08:.07),edge:mix(card,primary,.16)}
 }
 export function hsl(hex){
  const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255)
@@ -36,13 +39,18 @@ export function apply(p, dark, id, glass){
  const {bg,card,ink,primary,tint,muted,dim,edge,second,hero,end}=p
  const tokens={background:bg,card,foreground:ink,'card-foreground':ink,popover:card,'popover-foreground':ink,
   primary,ring:primary,'primary-foreground':dark?bg:'#ffffff',muted,'muted-foreground':dim,accent:muted,'accent-foreground':ink,
-  secondary:muted,'secondary-foreground':ink,input:edge,border:edge,tint,hero,'hero-end':end,
+  secondary:muted,'secondary-foreground':ink,input:mix(card,primary,.38),border:edge,tint,hero,'hero-end':end,
+  'secondary-ink':dark?second:mix(second,'#112033',.68),
   'chart-1':primary,'chart-2':dark?second:mix(second,'#161D38',.6),'chart-3':dark?mix(tint,'#f7cb80',.6):mix(primary,'#AC5424',.63)}
- for(const [key,value] of Object.entries(tokens)) root.style.setProperty('--'+key,hsl(value))
- root.dataset.palette=id
+ for (const [key, value] of Object.entries(tokens)) {
+  const next = hsl(value)
+  if (root.style.getPropertyValue('--'+key) !== next) root.style.setProperty('--'+key, next)
+ }
+ if (root.dataset.palette !== id) root.dataset.palette=id
  root.dataset.material=glass?'glass':'solid'
  root.style.backgroundColor=bg
  try { localStorage.setItem('prism-canvas-'+(dark?'dark':'light'),bg) } catch {}
  root.style.colorScheme=dark?'dark':'light'
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',bg)
+ const bar = document.querySelector('meta[name="theme-color"]')
+ if (bar && bar.content !== bg) bar.content = bg
 }

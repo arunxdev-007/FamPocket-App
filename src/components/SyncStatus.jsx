@@ -95,7 +95,7 @@ export default function SyncStatus({ familyId }) {
     {issue && <p className="mb-2 text-sm" role="alert">{issue}</p>}<button
       type="button"
       onClick={() => refresh()}
-      className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-muted px-3 text-xs font-medium text-foreground"
+      className="sync-strip mb-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-muted px-3 text-xs font-medium text-foreground"
       aria-label={`${label}. ${state.failed ? 'Retry sync' : 'Check connection'}`}
     >
       <Icon className={`h-3.5 w-3.5 ${state.syncing ? 'animate-spin' : ''}`} />

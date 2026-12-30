@@ -1,29 +1,173 @@
-/* Prism uses an opaque ledger, a shaded statement and an optional optical control layer. */
-:root[data-palette]{--prism-depth:0 12px 28px -18px hsl(var(--hero)/.46);--shell-glint:hsl(var(--primary)/.08)}
-[data-palette] .astra-shell{background:radial-gradient(ellipse 90% 340px at 94% 0,var(--shell-glint),transparent),hsl(var(--background))}
-[data-palette] .astra-shell .surface-hero,[data-palette] .astra-shell .mint-hero.spending-pocket{
- background:radial-gradient(ellipse 72% 120% at 115% 2%,hsl(var(--tint)/.14),transparent 82%),linear-gradient(116deg,hsl(var(--hero)),hsl(var(--hero-end)));
- box-shadow:inset 0 1px 0 #ffffff35,var(--prism-depth);color:white;--primary:var(--tint)}
-[data-palette] .astra-shell .surface-card,[data-palette] .accounts>div>button:not(.accountInfo button){background-color:hsl(var(--card));box-shadow:inset 0 0 0 1px hsl(var(--border)/.5)}
-[data-palette] .astra-shell .pocket-dock{background:hsl(var(--card));backdrop-filter:none;box-shadow:var(--prism-depth),var(--rim)}
-[data-palette] .astra-shell .astra-tabs .dock-selection{background:hsl(var(--primary)/.13);border:1px solid hsl(var(--primary)/.2)}
-[data-palette] .astra-shell .pocket-dock a{color:hsl(var(--muted-foreground))}
-[data-palette] .astra-shell .pocket-dock a.current{color:hsl(var(--primary))}
-[data-palette] .pocket-dock .astra-add{color:hsl(var(--primary-foreground));background-color:hsl(var(--primary))}
-[data-palette=glass] .astra-shell{background-image:radial-gradient(ellipse 65% 440px at 100% 160px,hsl(var(--hero-end)/.21),transparent),radial-gradient(ellipse 76% 440px at 0 0,hsl(var(--chart-2)/.18),transparent)}
-[data-palette=glass] .astra-shell .mint-hero.spending-pocket,[data-palette=glass] .astra-shell .surface-hero{
- background:radial-gradient(ellipse 58% 105% at 103% -7%,#72dce955,transparent 72%),radial-gradient(ellipse 72% 95% at 84% 110%,#947dff44,transparent),linear-gradient(127deg,hsl(var(--hero)),hsl(var(--hero-end)));
- box-shadow:inset 0 1.5px 1px #ffffff59,inset 0 0 0 1px #fff2,var(--prism-depth)}
-[data-palette=glass] .spending-pocket.mint-hero::after{content:"";position:absolute;left:62%;top:-62%;width:75%;aspect-ratio:1;pointer-events:none;border-radius:50%;border:1px solid #ffffff20;box-shadow:0 0 0 15px #ffffff07,0 0 0 35px #ffffff05;z-index:-1}
-[data-palette=glass] .mint-hero{overflow:hidden}
-[data-material=glass] .astra-shell .astra-tabs .dock-selection{background:radial-gradient(ellipse 55% 26% at var(--glide,50%) 0%,#ffffff56,transparent),linear-gradient(135deg,#ffffff24,hsl(var(--primary)/.17) 53%,#ffffff10);border:1px solid hsl(var(--primary)/.25);box-shadow:inset 1px 1px 1px #ffffff6b,inset -1px -1px 2px hsl(var(--primary)/.25),0 4px 12px #0001}
-[data-material=glass] .astra-shell [role=tablist]{box-shadow:inset 0 1px 1px #fff3,inset 0 0 0 1px hsl(var(--primary)/.12);background:hsl(var(--card)/.85)}
-@supports(backdrop-filter:blur(1px)){
- @media screen{
-  [data-material=glass]:not([data-quiet=true]) .astra-shell .pocket-dock{
-   background:linear-gradient(166deg,#ffffff16,transparent 45%,hsl(var(--primary)/.07)),hsl(var(--card)/.81);backdrop-filter:blur(17px) saturate(146%);border-color:hsl(var(--primary)/.3);box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 1px #ffffff24,var(--prism-depth)}
- }
+/* Solid paper for numbers. Only the controls can borrow the content behind them. */
+:root[data-palette] {
+  --dock-curve:cubic-bezier(.19,.92,.24,1.02);
+  --prism-depth:0 12px 32px -21px hsl(var(--hero)/.42);
+  --hairline:hsl(var(--border)/.72);
+  --surface-edge:inset 0 0 0 1px var(--hairline);
+  --statement:linear-gradient(113deg,hsl(var(--hero)),hsl(var(--hero-end)));
+  --canvas:hsl(var(--background));
 }
+:root.dark[data-palette] {--prism-depth:0 9px 24px -14px #0008}
+:root[data-palette=glass] {
+  --canvas:radial-gradient(ellipse 100% 370px at 98% 0,hsl(var(--secondary-ink)/.10),transparent),hsl(var(--background));
+  --statement:radial-gradient(ellipse 96% 172% at 104% -40%,hsl(var(--chart-2)/.28),transparent 68%),
+              linear-gradient(117deg,#112c41,#203953 52%,#31375f);
+}
+:root[data-palette=obsidian] {--prism-depth:none;--statement:hsl(var(--hero))}
+[data-palette] .astra-shell {background:var(--canvas);letter-spacing:-.012em}
+[data-palette] .astra-shell .surface-card {background:hsl(var(--card));box-shadow:var(--surface-edge);border:0}
+[data-palette] .astra-shell header h1 {font:710 1.56rem/1.2 var(--font-heading);letter-spacing:-.047em}
+.astra-shell .home-stack header h1 {font-size:1.43rem}
+.astra-shell header .overline {font-weight:550;letter-spacing:.01em}
+.astra-shell :is(.amount-lg,.amount-xl,.accounts b,.tnum) {font-family:var(--font-body);font-variant-numeric:tabular-nums}
+.astra-shell :is(.amount-lg,.accounts b){font-weight:610;letter-spacing:-.035em}
+.astra-shell .sync-strip {background:transparent;padding:0 2px;border-radius:0;border-bottom:1px solid var(--hairline);color:hsl(var(--muted-foreground))}
+.sync-strip span:last-child {color:hsl(var(--primary));font-weight:600}
+.astra-shell .month-picker {justify-content:center;gap:8px}
+.astra-shell .month-picker button {height:44px;border:0;background:transparent;box-shadow:none;color:hsl(var(--foreground));font-size:.9rem}
+.astra-shell .month-picker [role=combobox] {flex:none;width:auto;gap:8px}
+.astra-shell .month-picker button[aria-label] {width:44px;color:hsl(var(--muted-foreground))}
+.astra-shell .home-controls {margin-top:8px}
+
+/* A single lens slides between equal-width targets, including Payment. */
+.segments {
+  position:relative;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));
+  padding:4px;border-radius:15px;background:hsl(var(--muted));isolation:isolate
+}
+.astra-shell .segments[role=tablist] {gap:0;background:hsl(var(--card)/.72);box-shadow:var(--surface-edge)}
+.segments button {min-width:0;min-height:40px;position:relative;line-height:1.2;padding:5px 2px;overflow-wrap:anywhere}
+.segment-rail {position:absolute;inset:4px;pointer-events:none}
+.segment-rail i {
+  display:block;width:calc(100% / var(--count));height:100%;border-radius:11px;
+  background:hsl(var(--primary)/.12);box-shadow:inset 0 0 0 1px hsl(var(--primary)/.11)
+}
+.light .segment-rail i {background:hsl(var(--card));box-shadow:var(--surface-edge),0 1px 5px hsl(var(--hero)/.12)}
+[data-palette] .astra-shell .segments [aria-selected=true] {color:hsl(var(--primary));font-weight:700}
+.entry-form .segments .segment-rail i {background:hsl(var(--primary)/.14);box-shadow:inset 0 0 0 1.5px hsl(var(--primary)/.84)}
+.entry-form .segments button[aria-selected=true] {text-decoration:underline;text-underline-offset:4px}
+
+/* The statement is the one strong colour field on the page. */
+[data-palette] .astra-shell :is(.surface-hero,.mint-hero.spending-pocket) {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:21px;
+  color:white;--primary:var(--tint);background:var(--statement);
+  box-shadow:inset 0 1px 0 #ffffff29,inset 0 0 0 1px #ffffff12,var(--prism-depth)
+}
+[data-palette=glass] .astra-shell :is(.surface-hero,.mint-hero.spending-pocket) {
+  box-shadow:inset 0 1px 0 #ffffff60,inset 0 0 0 1px #ffffff29,var(--prism-depth)
+}
+.statement-mark {position:absolute;top:0;right:0;width:min(46%,200px);height:auto;color:hsl(var(--tint));opacity:.29;pointer-events:none;z-index:-1}
+[data-palette=obsidian] .statement-mark {opacity:.13}
+[data-palette] .astra-shell .spending-pocket.mint-hero {padding:20px 20px 16px}
+.mint-hero .readout,.surface-hero>div>p:first-child {
+  font:570 .715rem/1.5 var(--font-body);letter-spacing:.105em;text-transform:uppercase;color:#ffffffe6
+}
+.mint-hero .readout button {background:hsl(var(--hero-end)/.58);box-shadow:inset 0 0 0 1px #ffffff30}
+.astra-shell .spending-pocket.mint-hero .amount-xl {
+  font:560 clamp(1.85rem,10.8vw,2.85rem)/1.16 var(--font-body);
+  letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:10px 0 7px
+}
+.mint-hero .amount-xl span {font-size:.68em;font-weight:460;letter-spacing:-.036em;color:#ffffffe0}
+.mint-hero .amount-xl span:first-child {margin-right:.14em;vertical-align:.22em}
+.mint-hero .comparative {font-size:.754rem;letter-spacing:0;color:#ffffffe8;gap:4px 10px}
+.mint-hero .trace {margin-top:14px}
+.trace svg {height:clamp(84px,24vw,118px)}
+.trace>div {font-size:.72rem;letter-spacing:.018em}
+.trace .stroke{stroke-width:2}
+.statement-accounts {border-top:1px solid #ffffff30;padding-top:14px}
+.statement-accounts>div {background:none;border:0;border-radius:0;padding:0}
+.statement-accounts>div+div {border-left:1px solid #ffffff30;padding-left:16px}
+.astra-shell .surface-hero .amount-xl {font-weight:570;letter-spacing:-.048em}
+.astra-shell .accounts {padding:4px 0 0}
+.accounts header {margin:0 2px 12px;font:680 1rem/1.3 var(--font-heading)}
+.accounts>div:first-of-type {gap:0;border-radius:18px;background:hsl(var(--card));box-shadow:var(--surface-edge)}
+.astra-shell .accounts>div>button:not(.accountInfo button) {background:transparent;position:relative;row-gap:6px;padding:16px;min-width:0}
+.accounts>div:first-of-type>button+button:before {content:"";position:absolute;left:0;height:54%;top:23%;border-left:1px solid var(--hairline)}
+.accounts b {font-size:clamp(1rem,4.7vw,1.28rem)}
+.astra-shell .goal-head {background:linear-gradient(112deg,hsl(var(--card)),hsl(var(--muted)))}
+.astra-shell .goal-head .amount-xl {font-size:2rem;font-weight:600;letter-spacing:-.044em}
+.goal-head .reservoir {width:80px;height:80px}
+.spending-note {display:flex;align-items:flex-start;gap:10px;padding:2px 4px 2px 2px;font-size:.84rem;line-height:1.5}
+.spending-note svg {color:hsl(var(--primary));flex:none;margin-top:1px}
+.astra-shell .period summary {font-size:.83rem;color:hsl(var(--primary));cursor:pointer}
+.astra-shell .settingSearch {background:hsl(var(--card));border-color:var(--hairline);font-size:.94rem;padding-inline:16px}
+.sections {border:0}
+.sections>div>button,.sections>a {border-color:var(--hairline);font-size:.96rem;font-weight:520;min-height:56px}
+.sections>div>button>svg:first-child,.sections>a svg:first-child {width:20px;height:20px;stroke-width:1.75}
+.sections>div[data-group=true] {margin-top:16px}
+.sections>div[data-danger=true] {margin-top:28px}
+.sections>div>button[aria-expanded=true] {font-weight:680;color:hsl(var(--primary))}
+.astra-shell .entry-sheet .amount-field {gap:4px;border-bottom:1px solid #ffffff4d;max-width:290px;margin:8px auto 0;padding:0 8px}
+.astra-shell .entry-sheet .amount-field:focus-within {box-shadow:0 2px hsl(var(--tint))}
+.astra-shell .entry-sheet .amount-field input:focus-visible {outline:0!important}
+.astra-shell .entry-sheet .category-grid button:not([aria-pressed=true]) {background:transparent}
+.astra-shell .entry-sheet .category-grid button span {font-size:.76rem}
+.astra-shell .entry-sheet .category-grid button>div {background:transparent!important}
+.astra-shell .entry-sheet .category-grid button>div svg {width:21px;height:21px;color:hsl(var(--primary))!important}
+.astra-shell .entry-sheet .category-grid button[aria-pressed=true] {border-color:transparent}
+
+/* A solid dock is the baseline. Blur is limited to one small layer. */
+[data-palette] .astra-shell .pocket-dock {
+  background:hsl(var(--card));backdrop-filter:none;box-shadow:var(--prism-depth),var(--rim),0 2px 8px #0001;
+  border:1px solid hsl(var(--border));gap:7px;padding:6px;border-radius:32px
+}
+[data-palette] .astra-shell .pocket-dock a {font-weight:540;color:hsl(var(--muted-foreground));height:54px;gap:4px;font-size:.68rem}
+[data-palette] .astra-shell .pocket-dock a.current {font-weight:700;color:hsl(var(--primary))}
+[data-palette] .astra-shell .astra-tabs .dock-selection {
+  background:hsl(var(--primary)/.12);border-radius:25px;box-shadow:none;border:0
+}
+[data-palette] .astra-shell .pocket-dock .astra-add {
+  color:hsl(var(--primary-foreground));background-color:hsl(var(--primary));background-image:none;
+  box-shadow:0 3px 7px hsl(var(--hero)/.16),inset 0 1px #ffffff57;transform:none
+}
+[data-material=glass] .astra-shell .astra-tabs .dock-selection {
+  background:linear-gradient(125deg,#fff1,hsl(var(--primary)/.14) 65%,#fff1);
+  box-shadow:inset 0 1px 1px #ffffff63,inset 0 -1px 1px hsl(var(--primary)/.24),inset 0 0 0 1px hsl(var(--primary)/.19)
+}
+@supports(backdrop-filter:blur(1px)){
+  @media(prefers-reduced-motion:no-preference) and (update:fast){
+    [data-material=glass]:not([data-quiet=true]) .astra-shell .pocket-dock {
+      --frost:9px;
+      background:linear-gradient(166deg,#ffffff10,transparent 55%),hsl(var(--card)/.91);
+      border-color:hsl(var(--primary)/.21);backdrop-filter:blur(var(--frost)) saturate(125%);
+      box-shadow:inset 0 1px 1px #ffffff61,inset 0 -1px #ffffff18,var(--prism-depth)
+    }
+    [data-material=glass][data-quality=Ultra]:not([data-quiet=true]) .astra-shell .pocket-dock {--frost:14px}
+  }
+}
+@media(max-width:359px){
+  [data-palette] .astra-shell .pocket-dock {padding:4px;gap:3px}
+  [data-palette] .astra-shell .pocket-dock a {font-size:.61rem}
+  .astra-shell .accounts>div>button:not(.accountInfo button){padding:13px}
+  [data-palette] .astra-shell .spending-pocket.mint-hero {padding:16px 14px 14px}
+  .mint-hero .comparative {font-size:.69rem}
+}
+@media(max-width:767px){
+  .astra-shell .entry-sheet {background:hsl(var(--card)/.46);margin-inline:-12px;padding:0 12px 44px;
+    border-radius:25px 25px 0 0;box-shadow:var(--surface-edge);translate:0 30px}
+  .astra-shell .entry-sheet[data-full=true] {translate:0 0}
+}
+@media(prefers-reduced-motion:no-preference) and (update:fast) {
+  @supports(transition-timing-function:linear(0,1)){
+    :root[data-palette] {--dock-curve:linear(0,.1 6%,.32 15%,.57 25%,.8 37%,.947 51%,1.003 65%,1.008 78%,1)}
+  }
+  .segment-rail i {transition:transform .28s var(--dock-curve)}
+  .entry-sheet {transition:translate .34s var(--dock-curve)}
+  .grip:after {transition:scale .2s var(--curve)}
+  .entry-sheet[data-full=true] .grip:after {width:38px;scale:1.4 1}
+  .astra-shell :is(.accounts button,.month-picker button,.sections>div>button,.astra-add,.category-grid button,[type=submit]) {transition:scale .21s var(--curve)}
+  .astra-shell :is(.accounts button,.month-picker button,.sections>div>button,.category-grid button,[type=submit]):active:not(:disabled) {scale:.974;transition-duration:90ms}
+  .astra-shell .pocket-dock .astra-add:active {scale:.912;transition-duration:95ms;border-radius:50%}
+  .astra-shell .current svg {animation-duration:.23s}
+  .astra-shell [data-tab=Settings].current svg {--gesture:gear}
+  .astra-shell [data-tab=Goals].current svg circle:nth-child(2) {animation-delay:35ms}
+  .sections .panel,.astra-route .goal-head .reservoir {animation:arrive .24s var(--curve)}
+  .astra-route .accounts {animation:arrive .28s var(--curve)}
+  .astra-shell .mint-hero .probe {transition:cx .14s var(--curve),cy .14s var(--curve)}
+  .astra-tabs.tracking .dock-selection {scale:1.04 .97}
+  @keyframes gear {from{rotate:-18deg}to{rotate:0deg}}
+}
+
+
 .prism-heading,.prism-grid button>span:last-child,.prism-heading button{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .prism-heading{min-height:44px;font-size:.88rem}
 .prism-heading span,.prism-heading button{color:hsl(var(--primary));font-weight:700;font-size:.81rem}
@@ -38,14 +182,18 @@
 .prism-grid button>span:last-child{font-size:.77rem;font-weight:700;text-align:left;min-height:34px;padding:4px}
 .mini{background:var(--sample);display:grid;grid-template-columns:1fr 1fr;padding:7px;gap:4px;border-radius:11px}
 .mini i{background:var(--paper);height:15px;border-radius:4px;position:relative}
-.mini i:first-child{grid-column:1/-1;height:32px;background:linear-gradient(120deg,var(--a),var(--b))}
+.mini i:first-child{grid-column:1/-1;height:38px;overflow:hidden;isolation:isolate;background:linear-gradient(120deg,var(--a),var(--b))}
+.mini .statement-mark{color:var(--line);opacity:.45}
 .mini i:before{content:"";position:absolute;left:6px;top:6px;width:40%;height:3px;background:var(--tone);border-radius:5px}
 .mini i:first-child:before{top:9px;height:5px;background:var(--line);box-shadow:0 9px 0 -1px #ffffff6b}
 @media(prefers-reduced-motion:no-preference) and (update:fast){
  :root:not([data-quiet=true]) .prism-grid button:active{transform:scale(.965)}
- :root:not([data-quiet=true]) .prism-grid button:is(:hover,:active)::after{content:"";position:absolute;inset:0;background:radial-gradient(96px circle at var(--shine,center),hsl(var(--primary)/.17),transparent);pointer-events:none}
+ :root:not([data-quiet=true]) .prism-grid button:active::after{content:"";position:absolute;inset:0;background:radial-gradient(96px circle at center,hsl(var(--primary)/.17),transparent);pointer-events:none}
  :root:not([data-quiet=true]) .astra-tabs a svg{transition:scale .21s var(--spring),translate .21s var(--spring)}
- :root:not([data-quiet=true]) .astra-tabs a:is(:hover,:active,:focus-visible) svg{scale:1.18;translate:0 -2px}
+ :root:not([data-quiet=true]) .astra-tabs a:is(:active,:focus-visible) svg{scale:1.18;translate:0 -2px}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (update:fast){
+ :root:not([data-quiet=true]) .astra-tabs a:hover svg{scale:1.12;translate:0 -1px}
  :root:not([data-quiet=true]) .astra-tabs a:has(+a:hover) svg,:root:not([data-quiet=true]) .astra-tabs a:hover+a svg{scale:1.06}
 }
 @media(max-width:355px){.prism-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.prism-grid button>span:last-child{font-size:.71rem}}
@@ -73,4 +221,14 @@
  [data-quality=Balanced]:not([data-quiet=true]) .prism-grid button[aria-pressed=true] .mini i:first-child::after{
   content:"";position:absolute;top:50%;left:50%;width:105%;aspect-ratio:1;border-radius:50%;background:var(--line);pointer-events:none;animation:prism-wave .42s var(--curve) both}
  @keyframes prism-wave{from{transform:translate(-50%,-50%) scale(.03);opacity:.42}to{transform:translate(-50%,-50%) scale(1.3);opacity:0}}
+}
+
+:root[data-quiet=true] .astra-shell :is(.press,.motion-card,.astra-add,.category-grid button,.sections button,[type=submit]):active {
+  scale:none;transform:none;opacity:.85
+}
+:root[data-quiet=true] .pocket-dock .astra-add:active svg {rotate:none}
+:root[data-quiet=true] .astra-shell .astra-tabs.tracking .dock-selection {scale:none}
+@media(min-width:768px){
+ .astra-shell .entry-sheet .grip {display:none}
+ .astra-shell>aside {background:hsl(var(--card));backdrop-filter:none}
 }

@@ -206,13 +206,13 @@ export default function Settings() {
 
   return (
     <div className="space-y-6 pb-4">
-      <PageHeader eyebrow={group?.name} title="Settings" subtitle="Profile, budget and preferences" />
+      <PageHeader eyebrow={group?.name} title="Settings" />
 
       <input className="settingSearch" aria-label="Search settings" placeholder="Search settings" value={query} onChange={e=>searchSettings(e.target.value)}/>
       <div className="sections">
         {!options.length&&<p role="status">No matching settings</p>}
         {options.map(([key,Icon])=>key==='Family management'?<Link key={key} to="/family"><Icon size={18}/>{key}<ChevronRight size={17}/></Link>:
-        <div key={key} id={links[key]} data-danger={key==='Danger zone'}>
+        <div key={key} id={links[key]} data-group={["Profile","Budget","Notifications","Danger zone"].includes(key)} data-danger={key==='Danger zone'}>
           <button aria-expanded={section===key} type="button" onClick={e=>{select(section===key?'':key);if(key!=='Security')reveal(false);const el=e.currentTarget;requestAnimationFrame(()=>el.scrollIntoView({block:'nearest'}))}}><Icon size={18}/>{key}<ChevronRight size={17}/></button>
           {section===key&&<div className="fold panel">
             {key==='Motion & accessibility'&&<Quality/>}

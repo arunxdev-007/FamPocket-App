@@ -1,108 +1,82 @@
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useId, useMemo, useState } from 'react';
 import { formatCurrency } from '@/lib/format';
+import './insightsCharts.css';
 
-/**
- * @param {{
- *   active?: boolean,
- *   payload?: Array<{ payload: { fullLabel: string, total: number } }>,
- *   symbol: string
- * }} props
- */
-function TrendTooltip({ active, payload, symbol }) {
-  if (!active || !payload || !payload.length) return null;
-  const p = payload[0].payload;
-  return (
-    <div className="rounded-xl border border-border/80 bg-popover px-3 py-2 shadow-xl">
-      <p className="text-[10.5px] uppercase tracking-wide text-muted-foreground">{p.fullLabel}</p>
-      <p className="amount-lg mt-0.5 text-[13px]">{formatCurrency(p.total, symbol)} spent</p>
-    </div>
-  );
-}
+function plot(data, symbol) {
+  const peak = Math.max(...data.map(d => d.total), 0);
+  const floor = Math.min(...data.map(d => d.total), 0);
+  const step = 100 / data.length;
+  const points = data.map((d, i) => ({
+    ...d, amount: formatCurrency(d.total, symbol),
+    x: (i + 0.5) * step,
+    y: 100 * (1 - (d.total - floor) / (peak - floor || 1)),
+  }));
 
-function TrendDot(props) {
-  const { cx, cy, payload, opacity, selectedKey } = props;
-  if (cx == null || cy == null) return null;
-  const isSelected = payload?.monthKey === selectedKey;
-  return (
-    <circle
-      key={payload?.monthKey}
-      cx={cx}
-      cy={cy}
-      r={isSelected ? 5.5 : 3}
-      fill="hsl(var(--primary))"
-      stroke="hsl(var(--card))"
-      strokeWidth={isSelected ? 3 : 2}
-      style={{ opacity: opacity ?? 1, transition: 'r 200ms ease-out' }}
-    />
-  );
+  // Horizontal tangents keep each segment between its two recorded amounts.
+  const line = points.map(({ x, y }, i) => {
+    if (!i) return `M${x} ${y}`;
+    const mid = x - step / 2;
+    return `C${mid} ${points[i - 1].y} ${mid} ${y} ${x} ${y}`;
+  }).join(' ');
+  return { points, line, step };
 }
 
 export default function MonthlyTrendChart({ data, symbol = '₹', selectedKey }) {
-  // Single month: show one point on a subtle baseline instead of forcing a line.
-  if (data.length === 1) {
-    const value = data[0].total;
-    return (
-      <div className="relative flex h-[220px] items-center">
-        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-border" />
-        <div className="relative mx-auto flex flex-col items-center">
-          <span className="h-3 w-3 rounded-full bg-primary ring-4 ring-card" />
-          <span className="mt-2 text-[11px] text-muted-foreground">{data[0].fullLabel}</span>
-          <span className="amount-lg text-[13px]">{formatCurrency(value, symbol)}</span>
-        </div>
-      </div>
-    );
-  }
+  // Changing the month window resets the inspected point. Refreshing values does not.
+  return <TrendWindow key={selectedKey} data={data} symbol={symbol} selectedKey={selectedKey} />;
+}
+
+function TrendWindow({ data, symbol, selectedKey }) {
+  const id = useId().replaceAll(':', '');
+  const { points, line, step } = useMemo(() => plot(data, symbol), [data, symbol]);
+  const [cursor, setCursor] = useState(() => data.findIndex(p => p.monthKey === selectedKey));
+  const [hover, setHover] = useState(null);
+  const last = points.length - 1;
+  if (last < 0) return null;
+  const index = hover ?? (points[cursor] ? cursor : last);
+  const point = points[index] ?? points[last];
+  const area = line + ` L${points[last].x} 100 H${points[0].x} Z`;
 
   return (
-    <ResponsiveContainer className="astra-trend" width="100%" height={210}>
-      <AreaChart data={data} margin={{ top: 10, right: 21, bottom: 2, left: 2 }}>
-        <defs>
-          <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.34} />
-            <stop offset="70%" stopColor="hsl(var(--primary))" stopOpacity={0.05} />
-            <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-          </linearGradient>
-          <linearGradient id="trendStroke" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.65} />
-            <stop offset="100%" stopColor="hsl(28 100% 72%)" stopOpacity={1} />
-          </linearGradient>
-        </defs>
-
-        <CartesianGrid strokeDasharray="2 6" stroke="hsl(var(--border))" strokeOpacity={0.55} vertical={false} />
-        <XAxis
-          dataKey="shortLabel"
-          tick={{ fontSize: 10.5, fill: 'hsl(var(--muted-foreground))' }}
-          tickLine={false}
-          axisLine={false}
-          tickMargin={8}
-          interval="preserveStartEnd" minTickGap={6}
-        />
-        <YAxis
-          tick={{ fontSize: 10.5, fill: 'hsl(var(--muted-foreground))' }}
-          tickLine={false}
-          axisLine={false}
-          width={58}
-          tickFormatter={(v) => `${symbol}${v}`}
-          domain={[0, 'auto']}
-          allowDataOverflow={false}
-        />
-        <Tooltip
-          content={<TrendTooltip symbol={symbol} />}
-          cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '3 4' }}
-        />
-        <Area
-          type="monotone"
-          dataKey="total"
-          stroke="url(#trendStroke)"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="url(#trendFill)"
-          isAnimationActive={false}
-          dot={(p) => <TrendDot cx={p.cx} cy={p.cy} payload={p.payload} opacity={p.opacity} selectedKey={selectedKey} />}
-          activeDot={{ r: 6, strokeWidth: 3, stroke: 'hsl(var(--card))', fill: 'hsl(var(--primary))' }}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+    <div className="astra-trend">
+      <div className="chart-readout" aria-hidden={last > 0}>
+        <span>{point.fullLabel}</span>
+        <strong>{point.amount}</strong>
+      </div>
+      <div className="trend-plot" style={{ '--step': step + '%' }}>
+        <div className="trend-field" aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id={id} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop stopColor="hsl(var(--chart-1))" stopOpacity=".28" />
+                <stop offset="1" stopColor="hsl(var(--chart-1))" stopOpacity=".01" />
+              </linearGradient>
+            </defs>
+            <path d={area} fill={`url(#${id})`} />
+            <path d={line} stroke="hsl(var(--chart-1))" fill="none" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <i className="trend-guide" style={{ transform: `translateX(${index * 100}%)` }} />
+          {points.map((p, i) => (
+            <i key={p.monthKey} className="trend-point" data-active={index === i}
+              style={{ left: p.x + '%', top: p.y + '%' }} />
+          ))}
+        </div>
+        <div className="trend-labels" aria-hidden="true">
+          {points.map((p, i) => <span key={p.monthKey} data-active={index === i}>{p.shortLabel.slice(0, 3)}</span>)}
+        </div>
+        {last > 0 && <input type="range" aria-label="Inspect monthly spending"
+          min="0" max={last} step="1" value={index}
+          aria-valuetext={point.fullLabel + ' · ' + point.amount + ' spent'}
+          onPointerMove={event => {
+            if (event.pointerType !== 'mouse' || event.buttons) return;
+            const i = Math.floor(event.nativeEvent.offsetX / event.currentTarget.clientWidth * data.length);
+            if (points[i] && i !== hover) setHover(i);
+          }}
+          onPointerLeave={() => setHover(null)}
+          onPointerDown={() => { setCursor(index); setHover(null); }}
+          onChange={event => { setHover(null); setCursor(event.currentTarget.valueAsNumber); }}
+        />}
+      </div>
+    </div>
   );
 }
